@@ -1,0 +1,169 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Route } from '../App.tsx'
+import { readImage } from '../lib/image.ts'
+import { clearProgress, loadProgress } from '../lib/run.ts'
+import { getGame, saveGame } from '../lib/store.ts'
+import { newEnding, newPhase, newScene, type Game, type Scene } from '../lib/types.ts'
+
+type Item = { id: string }
+
+function ImageField({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
+  return (
+    <div className="image-field">
+      {value && <img src={value} alt="" />}
+      <label className="file">
+        {value ? '그림 바꾸기' : '그림 넣기'}
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) readImage(file).then(onChange, () => alert('그림을 읽지 못했습니다.'))
+            e.target.value = ''
+          }}
+        />
+      </label>
+      {value && <button onClick={() => onChange(undefined)}>그림 빼기</button>}
+    </div>
+  )
+}
+
+/** 순서 변경·삭제가 되는 목록 */
+function List<T extends Item>({ items, onChange, children }: {
+  items: T[]
+  onChange: (fn: (items: T[]) => T[]) => void
+  children: (item: T, update: (patch: Partial<T>) => void) => ReactNode
+}) {
+  const swap = (i: number, j: number) =>
+    onChange((list) => {
+      const next = [...list]
+      ;[next[i], next[j]] = [next[j], next[i]]
+      return next
+    })
+  return items.map((item, i) => (
+    <div className="card" key={item.id}>
+      <div className="row">
+        <strong>{i + 1}</strong>
+        <span className="spacer" />
+        <button disabled={i === 0} onClick={() => swap(i, i - 1)}>↑</button>
+        <button disabled={i === items.length - 1} onClick={() => swap(i, i + 1)}>↓</button>
+        <button onClick={() => confirm('이 항목을 삭제할까요?') && onChange((list) => list.filter((x) => x.id !== item.id))}>삭제</button>
+      </div>
+      {children(item, (patch) => onChange((list) => list.map((x) => (x.id === item.id ? { ...x, ...patch } : x))))}
+    </div>
+  ))
+}
+
+function Scenes({ scenes, onChange }: { scenes: Scene[]; onChange: (fn: (s: Scene[]) => Scene[]) => void }) {
+  return (
+    <>
+      <List items={scenes} onChange={onChange}>
+        {(scene, update) => (
+          <>
+            <ImageField value={scene.image} onChange={(image) => update({ image })} />
+            <textarea rows={4} placeholder="TV에 나올 글" value={scene.text} onChange={(e) => update({ text: e.target.value })} />
+          </>
+        )}
+      </List>
+      <div className="row">
+        <button onClick={() => onChange((s) => [...s, newScene()])}>+ 장면</button>
+        <label className="file">
+          + 그림 여러 장 한 번에
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
+              Promise.all(files.map(readImage)).then(
+                (images) => onChange((s) => [...s, ...images.map(newScene)]),
+                () => alert('그림을 읽지 못했습니다.'),
+              )
+              e.target.value = ''
+            }}
+          />
+        </label>
+      </div>
+    </>
+  )
+}
+
+export default function Editor({ id, go }: { id: string; go: (r: Route) => void }) {
+  const [game, setGame] = useState<Game>()
+  const [error, setError] = useState(false)
+  const loaded = useRef<Game>(undefined)
+
+  useEffect(() => {
+    void getGame(id).then((g) => {
+      loaded.current = g
+      setGame(g)
+    })
+  }, [id])
+
+  // 고칠 때마다 저장
+  useEffect(() => {
+    if (!game || game === loaded.current) return
+    saveGame(game).then(() => setError(false), () => setError(true))
+    // 내용이 바뀌면 진행 중이던 위치는 맞지 않을 수 있다.
+    if (loadProgress()?.gameId === game.id) clearProgress()
+  }, [game])
+
+  if (!game) return <main className="page">불러오는 중…</main>
+
+  // 그림 변환처럼 나중에 끝나는 작업이 그사이의 수정을 덮지 않도록 항상 최신 값에 적용한다.
+  const patch = (fn: (g: Game) => Game) => setGame((g) => g && fn(g))
+
+  return (
+    <main className="page">
+      <header>
+        <button onClick={() => go({ name: 'library' })}>← 목록</button>
+        <input className="title" value={game.title} onChange={(e) => patch((g) => ({ ...g, title: e.target.value }))} />
+        <span className={error ? 'error' : 'dim'}>{error ? '저장 실패! 저장 공간을 확인하세요' : '자동 저장'}</span>
+      </header>
+
+      <h3>1. 줄거리</h3>
+      <Scenes scenes={game.intro} onChange={(fn) => patch((g) => ({ ...g, intro: fn(g.intro) }))} />
+
+      <h3>2. 진행 단계</h3>
+      <List items={game.phases} onChange={(fn) => patch((g) => ({ ...g, phases: fn(g.phases) }))}>
+        {(phase, update) => (
+          <>
+            <div className="row">
+              <input placeholder="단계 이름" value={phase.name} onChange={(e) => update({ name: e.target.value })} />
+              <input
+                type="number"
+                min={0}
+                value={phase.minutes}
+                onChange={(e) => update({ minutes: Math.max(0, Number(e.target.value)) })}
+              />
+              분 (0이면 타이머 없음)
+            </div>
+            <textarea rows={2} placeholder="안내 문구" value={phase.guide} onChange={(e) => update({ guide: e.target.value })} />
+            <ImageField value={phase.image} onChange={(image) => update({ image })} />
+          </>
+        )}
+      </List>
+      <button onClick={() => patch((g) => ({ ...g, phases: [...g.phases, newPhase()] }))}>+ 단계</button>
+
+      <h3>3. 엔딩 분기</h3>
+      <p className="dim">분기 이름은 진행자 화면에만 보입니다.</p>
+      <List items={game.endings} onChange={(fn) => patch((g) => ({ ...g, endings: fn(g.endings) }))}>
+        {(ending, update) => (
+          <>
+            <input placeholder="분기 이름" value={ending.name} onChange={(e) => update({ name: e.target.value })} />
+            <Scenes
+              scenes={ending.scenes}
+              onChange={(fn) =>
+                patch((g) => ({
+                  ...g,
+                  endings: g.endings.map((x) => (x.id === ending.id ? { ...x, scenes: fn(x.scenes) } : x)),
+                }))
+              }
+            />
+          </>
+        )}
+      </List>
+      <button onClick={() => patch((g) => ({ ...g, endings: [...g.endings, newEnding('새 엔딩')] }))}>+ 엔딩 분기</button>
+    </main>
+  )
+}
