@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { Route } from '../App.tsx'
+import { pack } from '../lib/pack.ts'
 import { clearProgress, loadProgress } from '../lib/run.ts'
 import { seedLocalGames } from '../lib/seed.ts'
 import { deleteGame, listGames, saveGame } from '../lib/store.ts'
 import { newGame, parseGame, type Game } from '../lib/types.ts'
 
 function download(game: Game) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(game)], { type: 'application/json' }))
+  const url = URL.createObjectURL(new Blob([JSON.stringify(pack(game))], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
   a.download = `${game.title.replace(/[\\/:*?"<>|]/g, '_') || 'game'}.mmgame.json`

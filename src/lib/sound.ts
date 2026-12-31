@@ -42,6 +42,26 @@ function noise(start: number, length: number, volume: number, cutoff: number) {
   return source
 }
 
+// 음이 올라갔다가 길게 내려오는 늑대 울음
+function howl() {
+  ctx ??= new AudioContext()
+  void ctx.resume()
+  const at = ctx.currentTime + 0.3
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(260, at)
+  osc.frequency.exponentialRampToValueAtTime(620, at + 0.8)
+  osc.frequency.setValueAtTime(620, at + 2)
+  osc.frequency.exponentialRampToValueAtTime(330, at + 3.5)
+  gain.gain.setValueAtTime(0.001, at)
+  gain.gain.exponentialRampToValueAtTime(0.25, at + 0.6)
+  gain.gain.exponentialRampToValueAtTime(0.001, at + 3.6)
+  osc.connect(gain).connect(ctx.destination)
+  osc.start(at)
+  osc.stop(at + 3.6)
+}
+
 /** 장면 효과에 맞는 소리를 낸다. 돌려주는 함수를 부르면 멈춘다. */
 export function playEffects(effects: Effect[]) {
   const timers: number[] = []
@@ -51,6 +71,7 @@ export function playEffects(effects: Effect[]) {
     tone(70, 0, 0.9, 0.7)
     sources.push(noise(0, 0.5, 0.8, 500))
   }
+  if (effects.includes('howl')) howl()
   if (effects.includes('heartbeat')) {
     const beat = () => {
       tone(55, 0, 0.18, 0.6)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { remaining, type Timer } from '../lib/run.ts'
+import { remaining, turnAt, type Timer } from '../lib/run.ts'
 import type { StageState } from '../lib/sync.ts'
 import { Fog } from './Effects.tsx'
 import SceneView from './SceneView.tsx'
@@ -22,16 +22,25 @@ export function useRemaining(timer: Timer | null) {
 
 function PhaseView({ state }: { state: Extract<StageState, { kind: 'phase' }> }) {
   const left = useRemaining(state.timer)
-  const urgent = state.timer.totalMs > 0 && left <= 30_000
+  const turn = state.turns && turnAt(left, state.turns.count, state.turns.ms)
+  // 돌아가며 발표할 때는 지금 사람의 시간을 크게 보여준다.
+  const shown = turn ? turn.left : left
+  const total = state.turns ? state.turns.ms : state.timer.totalMs
+  const urgent = total > 0 && shown <= (state.turns ? 10_000 : 30_000)
   return (
     <div className="stage-phase">
       {state.image && <img className="backdrop" src={state.image} alt="" />}
       <h1>{state.name}</h1>
       {state.timer.totalMs > 0 && (
         <>
-          <div className={urgent ? 'time urgent' : 'time'}>{clock(left)}</div>
+          {turn && state.turns && (
+            <p>
+              발표 {turn.current} / {state.turns.count} · 전체 남은 시간 {clock(left)}
+            </p>
+          )}
+          <div className={urgent ? 'time urgent' : 'time'}>{clock(shown)}</div>
           <div className="bar">
-            <div style={{ width: `${(left / state.timer.totalMs) * 100}%` }} />
+            <div style={{ width: `${Math.min(100, (shown / total) * 100)}%` }} />
           </div>
         </>
       )}

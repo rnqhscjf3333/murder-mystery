@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Route } from '../App.tsx'
-import { addTime, buildSteps, clearProgress, loadProgress, newTimer, pauseTimer, saveProgress, startTimer, type Progress, type Step } from '../lib/run.ts'
+import { addTime, buildSteps, clearProgress, loadProgress, newProgress, newTimer, pauseTimer, phaseMinutes, saveProgress, startTimer, turnAt, type Progress, type Step } from '../lib/run.ts'
 import { chime, playEffects, tick } from '../lib/sound.ts'
 import { getGame } from '../lib/store.ts'
 import { openChannel, type Message, type StageState } from '../lib/sync.ts'
@@ -17,8 +17,9 @@ function toStage(game: Game, step: Step, progress: Progress, typing: boolean, re
       return { kind: 'scene', key: id, text, image, focus, effects, typing, replay }
     }
     case 'phase': {
-      const { id, name, guide, image, minutes } = step.phase
-      return { kind: 'phase', key: id, name, guide, image, timer: progress.timer ?? newTimer(minutes) }
+      const { id, name, guide, image, minutes, scale } = step.phase
+      const turns = scale === 'turns' && minutes > 0 ? { count: progress.players, ms: minutes * 60_000 } : undefined
+      return { kind: 'phase', key: id, name, guide, image, turns, timer: progress.timer ?? newTimer(phaseMinutes(step.phase, progress.players)) }
     }
     case 'choose':
       return { kind: 'waiting' }
@@ -38,7 +39,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
   const [game, setGame] = useState<Game>()
   const [progress, setProgress] = useState<Progress>(() => {
     const saved = loadProgress()
-    return saved?.gameId === id ? saved : { gameId: id, index: 0, endingId: null, timer: null }
+    return saved?.gameId === id ? saved : newProgress(id, saved?.players)
   })
   const [typing, setTyping] = useState(true)
   const [sound, setSound] = useState(true)
@@ -62,7 +63,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
     }
   }, [])
 
-  const steps = game ? buildSteps(game, progress.endingId) : []
+  const steps = game ? buildSteps(game, progress.path) : []
   const index = Math.min(progress.index, Math.max(0, steps.length - 1))
   const step = steps[index]
   const state: StageState = game && step ? toStage(game, step, progress, typing, replay) : { kind: 'idle' }
@@ -86,9 +87,19 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
     if (sceneKey && sound && effects) return playEffects(effects)
   }, [sceneKey, replay])
 
+  const running = !!timer?.endsAt
+
+  // 발표자가 바뀔 때 알림
+  const turns = state.kind === 'phase' ? state.turns : undefined
+  const speaker = turns && running ? turnAt(left, turns.count, turns.ms).current : 0
+  const lastSpeaker = useRef(0)
+  useEffect(() => {
+    if (sound && speaker > 1 && lastSpeaker.current && speaker !== lastSpeaker.current) chime()
+    lastSpeaker.current = speaker
+  }, [speaker])
+
   // 마지막 10초는 초마다, 0초에는 종료음
   const second = Math.ceil(left / 1000)
-  const running = !!timer?.endsAt
   useEffect(() => {
     if (!running) return
     if (second === 0) {
@@ -101,6 +112,8 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
     const next = Math.max(0, Math.min(steps.length - 1, index + delta))
     if (next !== index) setProgress({ ...progress, index: next, timer: null })
   }
+  const choose = (depth: number, endingId: string) =>
+    setProgress({ ...progress, path: [...progress.path.slice(0, depth), endingId], index: index + 1, timer: null })
   const toggle = () => {
     if (timer) setProgress({ ...progress, timer: timer.endsAt ? pauseTimer(timer) : startTimer(timer) })
   }
@@ -127,6 +140,16 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
       <header>
         <button onClick={() => go({ name: 'library' })}>← 목록</button>
         <h2>{game.title}</h2>
+        <label>
+          인원{' '}
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={progress.players}
+            onChange={(e) => setProgress({ ...progress, players: Math.min(20, Math.max(1, Math.round(Number(e.target.value)) || 1)), timer: null })}
+          />
+        </label>
         <button className="primary" onClick={() => window.open(`${location.pathname}?view=stage`, 'mm-stage', 'width=1280,height=720')}>
           TV 화면 열기
         </button>
@@ -151,9 +174,20 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
 
           {step.kind === 'choose' && (
             <div className="controls">
-              <span>엔딩을 고르면 바로 TV에 나옵니다:</span>
-              {game.endings.map((e) => (
-                <button key={e.id} className="primary" onClick={() => setProgress({ ...progress, endingId: e.id, index: index + 1, timer: null })}>
+              <span>결과를 고르면 바로 TV에 나옵니다:</span>
+              {step.options.map((e) => (
+                <button key={e.id} className="primary" onClick={() => choose(step.depth, e.id)}>
+                  {e.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {step.kind === 'end' && step.extras.length > 0 && (
+            <div className="controls">
+              <span>필요하면 더 보여주기:</span>
+              {step.extras.map((e) => (
+                <button key={e.id} onClick={() => choose(step.depth, e.id)}>
                   {e.name}
                 </button>
               ))}
@@ -183,7 +217,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
             onClick={() => {
               if (!confirm('처음부터 다시 진행할까요?')) return
               clearProgress()
-              setProgress({ gameId: id, index: 0, endingId: null, timer: null })
+              setProgress(newProgress(id, progress.players))
             }}
           >
             처음부터

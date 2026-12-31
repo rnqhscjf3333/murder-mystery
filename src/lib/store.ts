@@ -1,3 +1,4 @@
+import { pack, unpack } from './pack.ts'
 import type { Game } from './types.ts'
 
 // 게임 내용(글·그림)은 이 브라우저의 IndexedDB에만 저장한다.
@@ -23,7 +24,7 @@ async function run<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRe
   })
 }
 
-export const listGames = () => run<Game[]>('readonly', (s) => s.getAll())
-export const getGame = (id: string) => run<Game | undefined>('readonly', (s) => s.get(id))
-export const saveGame = (game: Game) => run('readwrite', (s) => s.put(game))
+export const listGames = async () => (await run<unknown[]>('readonly', (s) => s.getAll())).map((g) => unpack(g) as Game)
+export const getGame = async (id: string) => unpack(await run<unknown>('readonly', (s) => s.get(id))) as Game | undefined
+export const saveGame = (game: Game) => run('readwrite', (s) => s.put(pack(game)))
 export const deleteGame = (id: string) => run('readwrite', (s) => s.delete(id))

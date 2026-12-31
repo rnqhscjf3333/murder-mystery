@@ -6,7 +6,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, input, textarea, .file {
+button, input, select, textarea, .file {
   font: inherit;
   color: inherit;
   background: #22222e;

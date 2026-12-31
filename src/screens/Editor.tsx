@@ -3,7 +3,7 @@ import type { Route } from '../App.tsx'
 import { readImage } from '../lib/image.ts'
 import { clearProgress, loadProgress } from '../lib/run.ts'
 import { getGame, saveGame } from '../lib/store.ts'
-import { EFFECTS, FULL, newEnding, newPhase, newScene, uid, type Effect, type Game, type Scene } from '../lib/types.ts'
+import { EFFECTS, FULL, newEnding, newPhase, newScene, uid, type Effect, type Game, type Scale, type Scene } from '../lib/types.ts'
 import StageView from './StageView.tsx'
 
 type Item = { id: string }
@@ -183,6 +183,11 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
                 onChange={(e) => update({ minutes: Math.max(0, Number(e.target.value)) })}
               />
               분 (0이면 타이머 없음)
+              <select value={phase.scale ?? 'fixed'} onChange={(e) => update({ scale: e.target.value as Scale })}>
+                <option value="fixed">그대로</option>
+                <option value="player">× 인원수</option>
+                <option value="turns">한 사람씩 돌아가며</option>
+              </select>
             </div>
             <textarea rows={2} placeholder="안내 문구" value={phase.guide} onChange={(e) => update({ guide: e.target.value })} />
             <ImageField value={phase.image} onChange={(image) => update({ image })} />
@@ -197,6 +202,28 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
         {(ending, update) => (
           <>
             <input placeholder="분기 이름" value={ending.name} onChange={(e) => update({ name: e.target.value })} />
+            <div className="row">
+              <label>
+                <input type="checkbox" checked={!!ending.extra} onChange={(e) => update({ extra: e.target.checked })} /> 끝난 뒤 원할 때만 보여주기
+              </label>
+            </div>
+            {game.endings.length > 1 && !ending.extra && (
+              <div className="row">
+                <span className="dim">이 뒤에 이어서 고를 분기:</span>
+                {game.endings.filter((x) => x.id !== ending.id && !x.extra).map((x) => (
+                  <label key={x.id}>
+                    <input
+                      type="checkbox"
+                      checked={!!ending.next?.includes(x.id)}
+                      onChange={(e) =>
+                        update({ next: e.target.checked ? [...(ending.next ?? []), x.id] : (ending.next ?? []).filter((n) => n !== x.id) })
+                      }
+                    />{' '}
+                    {x.name}
+                  </label>
+                ))}
+              </div>
+            )}
             <Scenes
               scenes={ending.scenes}
               onChange={(fn) =>
