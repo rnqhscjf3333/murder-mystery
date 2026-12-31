@@ -1,4 +1,20 @@
-export type Scene = { id: string; text: string; image?: string }
+/** 그림에서 비출 지점(0~1)과 확대 배율. zoom 1이면 그림 전체 */
+export type Focus = { x: number; y: number; zoom: number }
+export const FULL: Focus = { x: 0.5, y: 0.5, zoom: 1 }
+
+export const EFFECTS = {
+  fog: '안개',
+  old: '옛이야기 색감',
+  lightning: '번개',
+  blood: '핏자국',
+  shake: '흔들림',
+  lights: '축제 불빛',
+  dark: '어둡게',
+  heartbeat: '심장 박동',
+} as const
+export type Effect = keyof typeof EFFECTS
+
+export type Scene = { id: string; text: string; image?: string; focus?: Focus; effects?: Effect[] }
 export type Phase = { id: string; name: string; minutes: number; guide: string; image?: string }
 export type Ending = { id: string; name: string; scenes: Scene[] }
 export type Game = { id: string; title: string; intro: Scene[]; phases: Phase[]; endings: Ending[] }
@@ -24,7 +40,19 @@ const list = (v: unknown) => {
   return v
 }
 const image = (v: unknown) => (typeof v === 'string' && v.startsWith('data:image/') ? v : undefined)
-const scene = (s: Record<string, unknown>): Scene => ({ id: uid(), text: str(s.text), image: image(s.image) })
+const num = (v: unknown, min: number, max: number, fallback: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
+const focus = (v: unknown): Focus | undefined =>
+  isObj(v) ? { x: num(v.x, 0, 1, 0.5), y: num(v.y, 0, 1, 0.5), zoom: num(v.zoom, 1, 4, 1) } : undefined
+const effects = (v: unknown): Effect[] =>
+  Array.isArray(v) ? v.filter((e): e is Effect => typeof e === 'string' && Object.hasOwn(EFFECTS, e)) : []
+const scene = (s: Record<string, unknown>): Scene => ({
+  id: uid(),
+  text: str(s.text),
+  image: image(s.image),
+  focus: focus(s.focus),
+  effects: effects(s.effects),
+})
 
 /** 불러온 파일 검사. 기존 게임을 덮어쓰지 않도록 id는 새로 만든다. */
 export function parseGame(raw: unknown): Game {

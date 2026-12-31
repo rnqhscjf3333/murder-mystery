@@ -1,10 +1,11 @@
 import type { Timer } from './run.ts'
+import type { Effect, Focus } from './types.ts'
 
 /** TV 화면에 보내는 내용. 엔딩 목록처럼 스포일러가 되는 정보는 담지 않는다. */
 export type StageState =
   | { kind: 'idle' }
   | { kind: 'title'; title: string }
-  | { kind: 'scene'; key: string; text: string; image?: string; typing: boolean }
+  | { kind: 'scene'; key: string; text: string; image?: string; focus?: Focus; effects?: Effect[]; typing: boolean; replay: number }
   | { kind: 'phase'; key: string; name: string; guide: string; image?: string; timer: Timer }
   | { kind: 'waiting' }
   | { kind: 'end'; title: string }

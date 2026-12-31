@@ -38,21 +38,49 @@ header h2, header .title { flex: 1; margin: 0; min-width: 200px; }
 .console aside { opacity: 0.85; }
 .controls { margin: 12px 0; }
 .controls strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+details summary { cursor: pointer; }
+details > * { margin-top: 8px; }
+input[type='range'] { vertical-align: middle; padding: 0; }
 .preview { aspect-ratio: 16 / 9; border: 1px solid #3a3a4a; border-radius: 8px; overflow: hidden; }
 @media (max-width: 800px) { .console { grid-template-columns: 1fr; } }
 
 /* TV 화면: 크기는 모두 화면 폭(cqw)·높이(cqh)에 비례 */
 .stage-window { position: fixed; inset: 0; background: #000; }
 .hint { position: absolute; bottom: 12px; width: 100%; text-align: center; color: #8d8a99; }
-.stage { container-type: size; width: 100%; height: 100%; background: #07070a; color: #f2eee6; overflow: hidden; }
+.stage { position: relative; isolation: isolate; container-type: size; width: 100%; height: 100%; background: #07070a; color: #f2eee6; overflow: hidden; }
 .stage h1 { font-size: 6cqw; margin: 0; text-align: center; }
 .stage p { white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; margin: 0; }
-.center { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2cqh; font-size: 4cqw; padding: 5cqw; animation: fade 1.2s; }
-.stage-scene { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4cqh; padding: 4cqh 6cqw; animation: fade 1.2s; }
-.stage-scene img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; }
-.stage-scene p { font-size: 2.8cqw; line-height: 1.6; text-align: center; max-height: 100%; overflow-y: auto; }
-.stage-scene p.long { font-size: 2.1cqw; }
-.unseen { visibility: hidden; }
+.center h1 { position: relative; }
+.center { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2cqh; font-size: 4cqw; padding: 5cqw; animation: fade 1.2s; }
+.scene, .world, .camera, .fx { position: absolute; inset: 0; }
+.scene { overflow: hidden; }
+.fx { pointer-events: none; overflow: hidden; }
+.camera { overflow: hidden; animation: fade 1.6s; }
+.camera .ambient { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; filter: blur(3cqw) brightness(0.35); }
+.camera .shot { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; transition: transform 2.8s cubic-bezier(0.45, 0, 0.2, 1), width 2.8s cubic-bezier(0.45, 0, 0.2, 1), height 2.8s cubic-bezier(0.45, 0, 0.2, 1); }
+.world { transition: filter 1.5s; }
+.old .world { filter: sepia(0.6) contrast(1.05) brightness(0.95); }
+.old::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 12cqw 3cqw #000; pointer-events: none; }
+.darkened .world { filter: brightness(0.45) saturate(0.6); }
+.caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 9cqh 8cqw 5cqh; font-size: 2.8cqw; line-height: 1.6; text-align: center; background: linear-gradient(transparent, rgb(0 0 0 / 0.85) 45%); text-shadow: 0 0 0.6cqw #000; animation: fade 0.8s; }
+.caption.alone { top: 0; display: flex; flex-direction: column; justify-content: center; background: none; }
+
+.fog i { position: absolute; aspect-ratio: 1.6; border-radius: 50%; background: radial-gradient(closest-side, rgb(205 205 220 / 0.55), rgb(205 205 220 / 0.25) 55%, transparent); animation: drift 12s ease-in-out infinite alternate; }
+.fog { animation: thin 7s ease-out forwards; }
+@keyframes drift { from { transform: translate(-12%, 6%) scale(0.8); } to { transform: translate(18%, -10%) scale(1.3); } }
+@keyframes thin { 0%, 20% { opacity: 1; } 100% { opacity: 0.35; } }
+.lights i { position: absolute; bottom: -3%; width: 0.7cqw; aspect-ratio: 1; border-radius: 50%; background: #ffc76b; box-shadow: 0 0 1.4cqw 0.5cqw rgb(255 170 60 / 0.6); animation: rise 9s linear infinite; }
+@keyframes rise { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.9; } to { transform: translate(5cqw, -105cqh); opacity: 0; } }
+.lightning { background: #dfe6ff; opacity: 0; animation: flash 4s 0.6s; }
+@keyframes flash { 0% { opacity: 0; } 2% { opacity: 0.95; } 5% { opacity: 0.05; } 9% { opacity: 0.8; } 22%, 100% { opacity: 0; } }
+.blood { width: 100%; height: 100%; fill: #7d0a0f; animation: bleed 5s forwards; }
+.blood g g { transform-box: fill-box; transform-origin: center; animation: splat 0.25s var(--delay) both cubic-bezier(0.1, 0.9, 0.3, 1); }
+@keyframes splat { from { transform: scale(0.2); opacity: 0; } }
+@keyframes bleed { 0%, 55% { opacity: 0.92; } 100% { opacity: 0; } }
+.shake { animation: shake 0.7s; }
+@keyframes shake { 0%, 100% { transform: none; } 15% { transform: translate(-1.4cqw, 0.8cqh); } 30% { transform: translate(1.2cqw, -1cqh); } 45% { transform: translate(-0.9cqw, -0.5cqh); } 60% { transform: translate(0.7cqw, 0.6cqh); } 80% { transform: translate(-0.3cqw, 0); } }
+.heartbeat { box-shadow: inset 0 0 14cqw 3cqw rgb(140 0 10 / 0.85); animation: beat 1.2s infinite; }
+@keyframes beat { 0%, 45%, 100% { opacity: 0.35; } 8% { opacity: 1; } 24% { opacity: 0.85; } }
 .stage-phase { position: relative; isolation: isolate; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3cqh; padding: 5cqw; text-align: center; animation: fade 1.2s; }
 .stage-phase .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.25; z-index: -1; }
 .stage-phase p { font-size: 2.6cqw; }

@@ -1,23 +1,8 @@
 import { useEffect, useState } from 'react'
 import { remaining, type Timer } from '../lib/run.ts'
 import type { StageState } from '../lib/sync.ts'
-
-function Typed({ text, typing }: { text: string; typing: boolean }) {
-  const [count, setCount] = useState(typing ? 0 : text.length)
-  useEffect(() => {
-    if (!typing) return
-    const id = setInterval(() => setCount((c) => Math.min(c + 1, text.length)), 35)
-    return () => clearInterval(id)
-  }, [text, typing])
-  const shown = typing ? count : text.length
-  // 아직 안 나온 글자도 자리를 차지하게 해서 줄이 밀리지 않게 한다.
-  return (
-    <>
-      {text.slice(0, shown)}
-      <span className="unseen">{text.slice(shown)}</span>
-    </>
-  )
-}
+import { Fog } from './Effects.tsx'
+import SceneView from './SceneView.tsx'
 
 export const clock = (ms: number) => {
   const s = Math.ceil(ms / 1000)
@@ -62,19 +47,11 @@ export default function StageView({ state, preview = false }: { state: StageStat
       {state.kind === 'idle' && <div className="center dim">곧 시작합니다</div>}
       {state.kind === 'title' && (
         <div className="center">
+          {!preview && <Fog />}
           <h1>{state.title}</h1>
         </div>
       )}
-      {state.kind === 'scene' && (
-        <div className="stage-scene" key={state.key}>
-          {state.image && <img src={state.image} alt="" />}
-          {state.text && (
-            <p className={state.text.length > 220 ? 'long' : ''}>
-              <Typed text={state.text} typing={state.typing && !preview} />
-            </p>
-          )}
-        </div>
-      )}
+      {state.kind === 'scene' && <SceneView state={state} preview={preview} />}
       {state.kind === 'phase' && <PhaseView state={state} key={state.key} />}
       {state.kind === 'waiting' && <div className="center pulse">진실이 밝혀집니다</div>}
       {state.kind === 'end' && (

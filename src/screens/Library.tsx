@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Route } from '../App.tsx'
 import { clearProgress, loadProgress } from '../lib/run.ts'
+import { seedLocalGames } from '../lib/seed.ts'
 import { deleteGame, listGames, saveGame } from '../lib/store.ts'
 import { newGame, parseGame, type Game } from '../lib/types.ts'
 
@@ -19,7 +20,7 @@ export default function Library({ go }: { go: (r: Route) => void }) {
   const refresh = () => listGames().then(setGames)
 
   useEffect(() => {
-    void refresh()
+    void seedLocalGames().then(refresh)
   }, [])
 
   const create = async () => {

@@ -1,0 +1,73 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { StageState } from '../lib/sync.ts'
+import { FULL, type Focus } from '../lib/types.ts'
+import { Blood, Fog, Lights } from './Effects.tsx'
+import Typed from './Typed.tsx'
+
+type State = Extract<StageState, { kind: 'scene' }>
+
+/** 그림 위를 움직이는 카메라. 같은 그림이 이어지면 초점만 부드럽게 옮긴다. */
+function Camera({ image, focus }: { image: string; focus: Focus }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [natural, setNatural] = useState({ w: 0, h: 0 })
+
+  useLayoutEffect(() => {
+    const el = box.current!
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  let style: React.CSSProperties = { visibility: 'hidden' }
+  if (natural.w && size.w) {
+    const scale = Math.min(size.w / natural.w, size.h / natural.h) * focus.zoom
+    const w = natural.w * scale
+    const h = natural.h * scale
+    // 화면보다 크면 가장자리에 빈틈이 생기지 않게, 작으면 가운데에 둔다.
+    const place = (view: number, length: number, at: number) =>
+      length <= view ? (view - length) / 2 : Math.min(0, Math.max(view - length, view / 2 - at * length))
+    style = { width: w, height: h, transform: `translate(${place(size.w, w, focus.x)}px, ${place(size.h, h, focus.y)}px)` }
+  }
+
+  return (
+    <div className="camera" ref={box}>
+      <img className="ambient" src={image} alt="" />
+      <img
+        className="shot"
+        src={image}
+        alt=""
+        style={style}
+        onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+      />
+    </div>
+  )
+}
+
+export default function SceneView({ state, preview }: { state: State; preview: boolean }) {
+  const effects = new Set(preview ? [] : state.effects)
+  const old = state.effects?.includes('old')
+  const dark = state.effects?.includes('dark')
+  const once = `${state.key}-${state.replay}`
+  return (
+    <div className={['scene', old && 'old', dark && 'darkened'].filter(Boolean).join(' ')}>
+      <div key={once} className={effects.has('shake') || effects.has('blood') ? 'world shake' : 'world'}>
+        {state.image && (
+          <Camera key={`${state.image.length}-${state.image.slice(-40)}`} image={state.image} focus={state.focus ?? FULL} />
+        )}
+      </div>
+      {effects.has('fog') && <Fog />}
+      {effects.has('lights') && <Lights />}
+      {effects.has('heartbeat') && <div className="fx heartbeat" />}
+      {effects.has('lightning') && <div key={`l${once}`} className="fx lightning" />}
+      {effects.has('blood') && <Blood key={`b${once}`} />}
+      {state.text && (
+        <p key={once} className={state.image ? 'caption' : 'caption alone'}>
+          <Typed text={state.text} typing={state.typing && !preview} />
+        </p>
+      )}
+    </div>
+  )
+}

@@ -3,7 +3,8 @@ import type { Route } from '../App.tsx'
 import { readImage } from '../lib/image.ts'
 import { clearProgress, loadProgress } from '../lib/run.ts'
 import { getGame, saveGame } from '../lib/store.ts'
-import { newEnding, newPhase, newScene, type Game, type Scene } from '../lib/types.ts'
+import { EFFECTS, FULL, newEnding, newPhase, newScene, uid, type Effect, type Game, type Scene } from '../lib/types.ts'
+import StageView from './StageView.tsx'
 
 type Item = { id: string }
 
@@ -54,6 +55,43 @@ function List<T extends Item>({ items, onChange, children }: {
   ))
 }
 
+function Staging({ scene, update }: { scene: Scene; update: (patch: Partial<Scene>) => void }) {
+  const focus = scene.focus ?? FULL
+  const effects = scene.effects ?? []
+  const slider = (label: string, key: 'x' | 'y' | 'zoom', min: number, max: number) => (
+    <label>
+      {label} <input type="range" min={min} max={max} step={0.01} value={focus[key]} onChange={(e) => update({ focus: { ...focus, [key]: Number(e.target.value) } })} />
+    </label>
+  )
+  return (
+    <details>
+      <summary>연출 (비출 위치, 효과)</summary>
+      <div className="preview">
+        <StageView preview state={{ kind: 'scene', key: scene.id, text: scene.text, image: scene.image, focus, effects, typing: false, replay: 0 }} />
+      </div>
+      {scene.image && (
+        <div className="row">
+          {slider('확대', 'zoom', 1, 4)}
+          {slider('좌우', 'x', 0, 1)}
+          {slider('상하', 'y', 0, 1)}
+        </div>
+      )}
+      <div className="row">
+        {(Object.keys(EFFECTS) as Effect[]).map((name) => (
+          <label key={name}>
+            <input
+              type="checkbox"
+              checked={effects.includes(name)}
+              onChange={(e) => update({ effects: e.target.checked ? [...effects, name] : effects.filter((x) => x !== name) })}
+            />{' '}
+            {EFFECTS[name]}
+          </label>
+        ))}
+      </div>
+    </details>
+  )
+}
+
 function Scenes({ scenes, onChange }: { scenes: Scene[]; onChange: (fn: (s: Scene[]) => Scene[]) => void }) {
   return (
     <>
@@ -62,6 +100,14 @@ function Scenes({ scenes, onChange }: { scenes: Scene[]; onChange: (fn: (s: Scen
           <>
             <ImageField value={scene.image} onChange={(image) => update({ image })} />
             <textarea rows={4} placeholder="TV에 나올 글" value={scene.text} onChange={(e) => update({ text: e.target.value })} />
+            <Staging scene={scene} update={update} />
+            <button
+              onClick={() =>
+                onChange((list) => list.flatMap((x) => (x.id === scene.id ? [x, { ...x, id: uid(), text: '' }] : [x])))
+              }
+            >
+              같은 그림으로 장면 추가
+            </button>
           </>
         )}
       </List>

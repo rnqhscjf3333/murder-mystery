@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Route } from '../App.tsx'
 import { addTime, buildSteps, clearProgress, loadProgress, newTimer, pauseTimer, saveProgress, startTimer, type Progress, type Step } from '../lib/run.ts'
-import { chime, tick } from '../lib/sound.ts'
+import { chime, playEffects, tick } from '../lib/sound.ts'
 import { getGame } from '../lib/store.ts'
 import { openChannel, type Message, type StageState } from '../lib/sync.ts'
 import type { Game } from '../lib/types.ts'
 import StageView, { clock, useRemaining } from './StageView.tsx'
 
-function toStage(game: Game, step: Step, progress: Progress, typing: boolean): StageState {
+function toStage(game: Game, step: Step, progress: Progress, typing: boolean, replay = 0): StageState {
   switch (step.kind) {
     case 'title':
       return { kind: 'title', title: game.title }
     case 'scene':
-      return { kind: 'scene', key: step.scene.id, text: step.scene.text, image: step.scene.image, typing }
+      {
+      const { id, text, image, focus, effects } = step.scene
+      return { kind: 'scene', key: id, text, image, focus, effects, typing, replay }
+    }
     case 'phase': {
       const { id, name, guide, image, minutes } = step.phase
       return { kind: 'phase', key: id, name, guide, image, timer: progress.timer ?? newTimer(minutes) }
@@ -38,6 +41,8 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
     return saved?.gameId === id ? saved : { gameId: id, index: 0, endingId: null, timer: null }
   })
   const [typing, setTyping] = useState(true)
+  const [sound, setSound] = useState(true)
+  const [replay, setReplay] = useState(0)
   const channel = useRef<BroadcastChannel>(null)
   const latest = useRef<StageState>({ kind: 'idle' })
 
@@ -60,7 +65,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
   const steps = game ? buildSteps(game, progress.endingId) : []
   const index = Math.min(progress.index, Math.max(0, steps.length - 1))
   const step = steps[index]
-  const state: StageState = game && step ? toStage(game, step, progress, typing) : { kind: 'idle' }
+  const state: StageState = game && step ? toStage(game, step, progress, typing, replay) : { kind: 'idle' }
   const timer = state.kind === 'phase' ? state.timer : null
   const left = useRemaining(timer)
 
@@ -73,6 +78,13 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
   useEffect(() => {
     if (game) saveProgress(progress)
   }, [game, progress])
+
+  // 장면이 바뀌거나 다시 재생할 때 효과음
+  const sceneKey = step?.kind === 'scene' ? step.scene.id : ''
+  const effects = step?.kind === 'scene' ? step.scene.effects : undefined
+  useEffect(() => {
+    if (sceneKey && sound && effects) return playEffects(effects)
+  }, [sceneKey, replay])
 
   // 마지막 10초는 초마다, 0초에는 종료음
   const second = Math.ceil(left / 1000)
@@ -151,6 +163,10 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
           <div className="controls">
             <button disabled={index === 0} onClick={() => move(-1)}>← 이전</button>
             <button className="primary" disabled={!nextStep} onClick={() => move(1)}>다음 →</button>
+            {step.kind === 'scene' && <button onClick={() => setReplay(replay + 1)}>연출 다시</button>}
+            <label>
+              <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> 효과음
+            </label>
             <label>
               <input type="checkbox" checked={typing} onChange={(e) => setTyping(e.target.checked)} /> 글자 타이핑 효과
             </label>
