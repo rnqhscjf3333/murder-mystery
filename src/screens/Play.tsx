@@ -159,7 +159,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
         <section>
           <h3>지금 TV: {stepName(step)}</h3>
           <div className="preview">
-            <StageView state={state} preview />
+            <StageView state={state} />
           </div>
 
           {timer && timer.totalMs > 0 && (
@@ -211,7 +211,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
         <aside>
           <h3>다음: {nextStep ? stepName(nextStep) : '없음'}</h3>
           <div className="preview">
-            {nextStep && <StageView state={toStage(game, nextStep, { ...progress, timer: null }, false)} preview />}
+            {nextStep && <StageView state={toStage(game, nextStep, { ...progress, timer: null }, false)} />}
           </div>
           <button
             onClick={() => {

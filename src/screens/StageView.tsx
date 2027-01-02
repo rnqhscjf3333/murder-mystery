@@ -50,17 +50,17 @@ function PhaseView({ state }: { state: Extract<StageState, { kind: 'phase' }> })
 }
 
 /** TV와 진행자 미리보기가 같이 쓰는 화면. 크기는 부모에 맞춰 늘고 준다. */
-export default function StageView({ state, preview = false }: { state: StageState; preview?: boolean }) {
+export default function StageView({ state }: { state: StageState }) {
   return (
     <div className="stage">
       {state.kind === 'idle' && <div className="center dim">곧 시작합니다</div>}
       {state.kind === 'title' && (
         <div className="center">
-          {!preview && <Fog />}
+          <Fog />
           <h1>{state.title}</h1>
         </div>
       )}
-      {state.kind === 'scene' && <SceneView state={state} preview={preview} />}
+      {state.kind === 'scene' && <SceneView state={state} />}
       {state.kind === 'phase' && <PhaseView state={state} key={state.key} />}
       {state.kind === 'waiting' && <div className="center pulse">진실이 밝혀집니다</div>}
       {state.kind === 'end' && (

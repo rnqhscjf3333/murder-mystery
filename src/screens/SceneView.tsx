@@ -1,10 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { StageState } from '../lib/sync.ts'
 import { FULL, type Focus } from '../lib/types.ts'
 import { Blood, Fog, Lights } from './Effects.tsx'
 import Typed from './Typed.tsx'
 
 type State = Extract<StageState, { kind: 'scene' }>
+
+const SHAKE = [[0, 0], [-1.4, 0.8], [1.2, -1], [-0.9, -0.5], [0.7, 0.6], [-0.3, 0], [0, 0]].map(([x, y]) => ({
+  transform: `translate(${x}%, ${y}%)`,
+}))
 
 /** 그림 위를 움직이는 카메라. 같은 그림이 이어지면 초점만 부드럽게 옮긴다. */
 function Camera({ image, focus }: { image: string; focus: Focus }) {
@@ -46,14 +50,23 @@ function Camera({ image, focus }: { image: string; focus: Focus }) {
   )
 }
 
-export default function SceneView({ state, preview }: { state: State; preview: boolean }) {
-  const effects = new Set(preview ? [] : state.effects)
+export default function SceneView({ state }: { state: State }) {
+  const effects = new Set(state.effects)
   const old = state.effects?.includes('old')
   const dark = state.effects?.includes('dark')
   const once = `${state.key}-${state.replay}`
+
+  // 카메라를 새로 만들면 이동 효과가 끊기므로, 흔들림은 요소를 유지한 채 애니메이션만 다시 건다.
+  const world = useRef<HTMLDivElement>(null)
+  const shaking = effects.has('shake') || effects.has('blood')
+  useEffect(() => {
+    if (!shaking) return
+    const animation = world.current!.animate(SHAKE, { duration: 700 })
+    return () => animation.cancel()
+  }, [once, shaking])
   return (
     <div className={['scene', old && 'old', dark && 'darkened'].filter(Boolean).join(' ')}>
-      <div key={once} className={effects.has('shake') || effects.has('blood') ? 'world shake' : 'world'}>
+      <div ref={world} className="world">
         {state.image && (
           <Camera key={`${state.image.length}-${state.image.slice(-40)}`} image={state.image} focus={state.focus ?? FULL} />
         )}
@@ -64,8 +77,8 @@ export default function SceneView({ state, preview }: { state: State; preview: b
       {effects.has('lightning') && <div key={`l${once}`} className="fx lightning" />}
       {effects.has('blood') && <Blood key={`b${once}`} />}
       {state.text && (
-        <p key={once} className={state.image ? 'caption' : 'caption alone'}>
-          <Typed text={state.text} typing={state.typing && !preview} />
+        <p key={`p${once}`} className={state.image ? 'caption' : 'caption alone'}>
+          <Typed text={state.text} typing={state.typing} />
         </p>
       )}
     </div>

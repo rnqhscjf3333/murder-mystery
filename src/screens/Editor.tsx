@@ -67,7 +67,7 @@ function Staging({ scene, update }: { scene: Scene; update: (patch: Partial<Scen
     <details>
       <summary>연출 (비출 위치, 효과)</summary>
       <div className="preview">
-        <StageView preview state={{ kind: 'scene', key: scene.id, text: scene.text, image: scene.image, focus, effects, typing: false, replay: 0 }} />
+        <StageView state={{ kind: 'scene', key: scene.id, text: scene.text, image: scene.image, focus, effects, typing: false, replay: 0 }} />
       </div>
       {scene.image && (
         <div className="row">

@@ -77,8 +77,6 @@ input[type='range'] { vertical-align: middle; padding: 0; }
 .blood g g { transform-box: fill-box; transform-origin: center; animation: splat 0.25s var(--delay) both cubic-bezier(0.1, 0.9, 0.3, 1); }
 @keyframes splat { from { transform: scale(0.2); opacity: 0; } }
 @keyframes bleed { 0%, 55% { opacity: 0.92; } 100% { opacity: 0; } }
-.shake { animation: shake 0.7s; }
-@keyframes shake { 0%, 100% { transform: none; } 15% { transform: translate(-1.4cqw, 0.8cqh); } 30% { transform: translate(1.2cqw, -1cqh); } 45% { transform: translate(-0.9cqw, -0.5cqh); } 60% { transform: translate(0.7cqw, 0.6cqh); } 80% { transform: translate(-0.3cqw, 0); } }
 .heartbeat { box-shadow: inset 0 0 14cqw 3cqw rgb(140 0 10 / 0.85); animation: beat 1.2s infinite; }
 @keyframes beat { 0%, 45%, 100% { opacity: 0.35; } 8% { opacity: 1; } 24% { opacity: 0.85; } }
 .stage-phase { position: relative; isolation: isolate; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3cqh; padding: 5cqw; text-align: center; animation: fade 1.2s; }
