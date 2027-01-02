@@ -15,6 +15,7 @@ export const EFFECTS = {
   heartbeat: '심장 박동',
   howl: '늑대 울음',
   sword: '칼소리',
+  blackout: '암전',
 } as const
 export type Effect = keyof typeof EFFECTS
 

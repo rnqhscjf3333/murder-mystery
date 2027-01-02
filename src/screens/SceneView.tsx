@@ -53,7 +53,9 @@ function Camera({ image, focus, spot }: { image: string; focus: Focus; spot?: Sp
       {spot && (
         // 그림과 같은 자리에 겹쳐, 고른 칸 바깥만 어둡게 한다.
         <svg className="spot" style={style} viewBox="0 0 1 1" preserveAspectRatio="none">
-          <path fillRule="evenodd" d={`M0 0H1V1H0ZM${spot[0]} 0L${spot[1]} 0L${spot[2]} 1L${spot[3]} 1Z`} />
+          {/* 칸은 왼쪽부터 공개한다. 지나온 왼쪽은 어둡게, 아직 안 나온 오른쪽은 완전히 가린다. */}
+          <path d={`M0 0L${spot[0]} 0L${spot[3]} 1L0 1Z`} />
+          <path className="unseen" d={`M${spot[1]} 0L1 0L1 1L${spot[2]} 1Z`} />
         </svg>
       )}
     </div>
@@ -75,6 +77,7 @@ export default function SceneView({ state }: { state: State }) {
     return () => animation.cancel()
   }, [once, shaking])
   const layers = [
+    effects.has('blackout') && { id: 'blackout', node: <div className="fx blackout" /> },
     effects.has('fog') && { id: 'fog', node: <Fog /> },
     effects.has('lights') && { id: 'lights', node: <Lights /> },
     effects.has('heartbeat') && { id: 'heartbeat', node: <div className="fx heartbeat" /> },

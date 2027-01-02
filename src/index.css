@@ -85,11 +85,14 @@ input[type='range'] { vertical-align: middle; padding: 0; }
 
 .panels .camera .shot, .panels .spot { top: 0; }
 .panels .camera { bottom: 22cqh; }
-.spot { position: absolute; left: 0; top: 0; transform-origin: 0 0; fill: rgb(0 0 0 / 0.95); }
+.spot { position: absolute; left: 0; top: 0; transform-origin: 0 0; fill: rgb(0 0 0 / 0.9); }
 .spot path { transition: d 0.9s; }
 .panels .caption { height: 22cqh; padding: 0 6cqw 1cqh; font-size: 2.3cqw; line-height: 1.5; display: flex; flex-direction: column; justify-content: center; background: none; }
 
-.panels .camera .ambient { filter: blur(2cqw) brightness(0.45); }
+.spot .unseen { fill: #000; }
+.panels .camera { background: #000; }
+.panels .camera .ambient { display: none; }
+.blackout { background: rgb(0 0 0 / 0.96); animation: fade 1.2s; }
 
 .stage-phase.with-profiles { justify-content: flex-start; padding: 2cqh 2cqw 5cqh; gap: 1.5cqh; }
 .stage .with-profiles h1 { font-size: 3cqw; }
