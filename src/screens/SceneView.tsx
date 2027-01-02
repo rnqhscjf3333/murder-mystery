@@ -86,14 +86,28 @@ export default function SceneView({ state }: { state: State }) {
   ].filter((l) => l !== false)
 
   return (
-    <div className={['scene', state.board && 'diagram', state.spot && 'panels', old && 'old', dark && 'darkened'].filter(Boolean).join(' ')}>
+    <div className={['scene', state.board && 'diagram', state.spot && 'panels', (state.actors || state.speaker) && 'talk', old && 'old', dark && 'darkened'].filter(Boolean).join(' ')}>
       <div ref={world} className="world">
         {state.board && <BoardView board={state.board} cast={state.cast ?? []} />}
         {!state.board && state.image && (
           <Camera key={`${state.image.length}-${state.image.slice(-40)}`} image={state.image} focus={state.focus ?? FULL} spot={state.spot} />
         )}
+        {state.actors && (
+          <div className="actors">
+            {state.actors.map((a, i) => (
+              <img
+                key={a.id}
+                className={a.active ? 'actor active' : 'actor'}
+                style={{ left: `${((i + 0.5) / state.actors!.length) * 100}%` }}
+                src={a.image}
+                alt=""
+              />
+            ))}
+          </div>
+        )}
       </div>
       <Layers items={layers} />
+      {state.speaker && <div className="nametag">{state.speaker}</div>}
       {state.text && (
         <p key={`p${once}`} className={state.image || state.board ? 'caption' : 'caption alone'}>
           <span>

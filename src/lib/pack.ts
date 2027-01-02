@@ -5,7 +5,7 @@ function mapImages(value: unknown, fn: (image: string) => string | undefined): u
   if (Array.isArray(value)) return value.map((v) => mapImages(v, fn))
   if (typeof value !== 'object' || value === null) return value
   return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [k, (k === 'image' || k === 'cover') && typeof v === 'string' ? fn(v) : mapImages(v, fn)]),
+    Object.entries(value).map(([k, v]) => [k, (k === 'image' || k === 'cover' || k === 'sprite') && typeof v === 'string' ? fn(v) : mapImages(v, fn)]),
   )
 }
 

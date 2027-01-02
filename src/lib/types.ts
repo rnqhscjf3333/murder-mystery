@@ -22,8 +22,8 @@ export type Effect = keyof typeof EFFECTS
 export const ICONS = ['love', 'guard', 'drug', 'heart', 'knife', 'anger', 'wolf', 'nowolf', 'moon', 'cancel', 'dead', 'escape', 'money'] as const
 export type Icon = (typeof ICONS)[number]
 /** 관계도에 놓는 인물. center면 둘레가 아니라 가운데에 놓는다. */
-/** info: 소개 카드에 쓰는 글, no: 소개 카드 순서 */
-export type Token = { id: string; name: string; image: string; center?: boolean; info?: string; no?: number }
+/** info: 소개 카드에 쓰는 글, no: 소개 카드 순서, sprite: 대화 장면에 세우는 상반신 그림 */
+export type Token = { id: string; name: string; image: string; center?: boolean; info?: string; no?: number; sprite?: string }
 /** 관계도 한 장면: 빛낼 인물, 화살표, 인물 옆 표시, 가운데 아래의 조합식 */
 export type Board = {
   lit?: string[]
@@ -34,7 +34,7 @@ export type Board = {
 
 /** 여러 칸으로 나뉜 그림에서 밝게 보여줄 칸: 가로 위치(0~1) [왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래] */
 export type Spot = [number, number, number, number]
-export type Scene = { id: string; text: string; image?: string; focus?: Focus; effects?: Effect[]; board?: Board; spot?: Spot }
+export type Scene = { id: string; text: string; image?: string; focus?: Focus; effects?: Effect[]; board?: Board; spot?: Spot; speaker?: string; actors?: string[] }
 /** fixed: 정한 시간 / player: 시간 × 인원수 / turns: 한 사람씩 돌아가며 정한 시간 */
 export type Scale = 'fixed' | 'player' | 'turns'
 export type Phase = { id: string; name: string; minutes: number; guide: string; image?: string; scale?: Scale; profiles?: boolean }
@@ -92,6 +92,8 @@ const spot = (v: unknown): Spot | undefined =>
   Array.isArray(v) && v.length === 4 ? (v.map((x) => num(x, 0, 1, 0)) as Spot) : undefined
 const scene = (s: Record<string, unknown>): Scene => ({
   spot: spot(s.spot),
+  speaker: str(s.speaker) || undefined,
+  actors: Array.isArray(s.actors) ? s.actors.map(str) : undefined,
   board: board(s.board),
   id: uid(),
   text: str(s.text),
@@ -114,7 +116,7 @@ export function parseGame(input: unknown): Game {
     outro: raw.outro === undefined ? [] : list(raw.outro).map(scene),
     cast: objects(raw.cast).flatMap((t) => {
       const picture = image(t.image)
-      return picture ? [{ id: str(t.id), name: str(t.name), image: picture, center: t.center === true, info: str(t.info), no: num(t.no, 0, 99, 0) }] : []
+      return picture ? [{ id: str(t.id), name: str(t.name), image: picture, center: t.center === true, info: str(t.info), no: num(t.no, 0, 99, 0), sprite: image(t.sprite) }] : []
     }),
     phases: list(raw.phases).map((p) => ({
       id: uid(),

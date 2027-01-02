@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Route } from '../App.tsx'
+import { stageActors } from '../lib/actors.ts'
 import { addTime, buildSteps, clearProgress, loadProgress, newProgress, newTimer, pauseTimer, phaseMinutes, saveProgress, startTimer, type Progress, type Step } from '../lib/run.ts'
 import { chime, playEffects, tick } from '../lib/sound.ts'
 import { getGame } from '../lib/store.ts'
@@ -14,7 +15,7 @@ function toStage(game: Game, step: Step, progress: Progress, typing: boolean, re
     case 'scene':
       {
       const { id, text, image, focus, effects, board, spot } = step.scene
-      return { kind: 'scene', key: id, text, image, focus, effects, typing, replay, board, spot, cast: board && game.cast }
+      return { kind: 'scene', key: id, text, image, focus, effects, typing, replay, board, spot, cast: board && game.cast, ...stageActors(step.scene, game.cast) }
     }
     case 'phase': {
       const { id, name, guide, image, minutes, scale } = step.phase

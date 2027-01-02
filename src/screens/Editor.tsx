@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Route } from '../App.tsx'
+import { stageActors } from '../lib/actors.ts'
 import { readImage } from '../lib/image.ts'
 import { clearProgress, loadProgress } from '../lib/run.ts'
 import { getGame, saveGame } from '../lib/store.ts'
@@ -67,7 +68,7 @@ function Staging({ scene, cast, update }: { scene: Scene; cast?: Token[]; update
     <details>
       <summary>연출 (비출 위치, 효과)</summary>
       <div className="preview">
-        <StageView state={{ kind: 'scene', key: scene.id, text: scene.text, image: scene.image, focus, effects, typing: false, replay: 0, board: scene.board, spot: scene.spot, cast }} />
+        <StageView state={{ kind: 'scene', key: scene.id, text: scene.text, image: scene.image, focus, effects, typing: false, replay: 0, board: scene.board, spot: scene.spot, cast, ...stageActors(scene, cast) }} />
       </div>
       {scene.image && (
         <div className="row">
@@ -92,6 +93,39 @@ function Staging({ scene, cast, update }: { scene: Scene; cast?: Token[]; update
   )
 }
 
+function Dialogue({ scene, cast, update }: { scene: Scene; cast: Token[]; update: (patch: Partial<Scene>) => void }) {
+  const actors = scene.actors ?? []
+  const people = cast.filter((t) => t.sprite)
+  return (
+    <div className="row">
+      <label>
+        말하는 사람{' '}
+        <select
+          value={scene.speaker ?? ''}
+          onChange={(e) => {
+            const speaker = e.target.value || undefined
+            update({ speaker, actors: speaker && !actors.includes(speaker) ? [...actors, speaker] : actors })
+          }}
+        >
+          <option value="">없음 (해설)</option>
+          {people.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+      </label>
+      <span className="dim">화면에 서 있는 사람:</span>
+      {people.map((t) => (
+        <label key={t.id}>
+          <input
+            type="checkbox"
+            checked={actors.includes(t.id)}
+            onChange={(e) => update({ actors: e.target.checked ? [...actors, t.id] : actors.filter((a) => a !== t.id) })}
+          />{' '}
+          {t.name}
+        </label>
+      ))}
+    </div>
+  )
+}
+
 function Scenes({ scenes, cast, onChange }: { scenes: Scene[]; cast?: Token[]; onChange: (fn: (s: Scene[]) => Scene[]) => void }) {
   return (
     <>
@@ -101,6 +135,7 @@ function Scenes({ scenes, cast, onChange }: { scenes: Scene[]; cast?: Token[]; o
             <ImageField value={scene.image} onChange={(image) => update({ image })} />
             <textarea rows={4} placeholder="TV에 나올 글" value={scene.text} onChange={(e) => update({ text: e.target.value })} />
             {scene.board && <p className="dim">관계도 장면입니다. 글만 고칠 수 있습니다.</p>}
+            {cast?.some((t) => t.sprite) && <Dialogue scene={scene} cast={cast} update={update} />}
             <Staging scene={scene} cast={cast} update={update} />
             <button
               onClick={() =>
