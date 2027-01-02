@@ -5,17 +5,35 @@ import { addTime, buildSteps, clearProgress, loadProgress, newProgress, newTimer
 import { chime, playEffects, tick } from '../lib/sound.ts'
 import { getGame } from '../lib/store.ts'
 import { openChannel, type Message, type StageState } from '../lib/sync.ts'
-import type { Game } from '../lib/types.ts'
+import type { Game, Scene } from '../lib/types.ts'
 import StageView, { clock, useRemaining } from './StageView.tsx'
+
+/** 빈칸을 고른 이름으로 채운다. speaker가 빈칸 표시면 그 사람이 말하는 것으로 한다. */
+function fill(game: Game, scene: Scene, names: Record<string, string> = {}): Scene {
+  let { text, speaker } = scene
+  for (const { key } of game.blanks ?? []) {
+    const name = names[key]
+    if (!name) continue
+    // 이름의 받침에 맞춰 '이(가)', '은(는)'을 하나로 정한다.
+    const closed = (name.charCodeAt(name.length - 1) - 0xac00) % 28 > 0
+    text = text
+      .replaceAll(`${key}이(가)`, name + (closed ? '이' : '가'))
+      .replaceAll(`${key}은(는)`, name + (closed ? '은' : '는'))
+      .replaceAll(key, name)
+    if (speaker === key) speaker = game.cast?.find((t) => t.name === name)?.id
+  }
+  return { ...scene, text, speaker }
+}
 
 function toStage(game: Game, step: Step, progress: Progress, typing: boolean, replay = 0): StageState {
   switch (step.kind) {
     case 'title':
       return { kind: 'title', title: game.title, cover: game.cover }
     case 'scene':
-      {
-      const { id, text, image, focus, effects, board, spot } = step.scene
-      return { kind: 'scene', key: id, text, image, focus, effects, typing, replay, board, spot, cast: board && game.cast, ...stageActors(step.scene, game.cast) }
+{
+      const scene = fill(game, step.scene, progress.blanks)
+      const { id, text, image, focus, effects, board, spot } = scene
+      return { kind: 'scene', key: id, text, image, focus, effects, typing, replay, board, spot, cast: board && game.cast, ...stageActors(scene, game.cast) }
     }
     case 'phase': {
       const { id, name, guide, image, minutes, scale } = step.phase
@@ -50,7 +68,11 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
   const latest = useRef<StageState>({ kind: 'idle' })
 
   useEffect(() => {
-    void getGame(id).then(setGame)
+    void getGame(id).then((loaded) => {
+      setGame(loaded)
+      const saved = loadProgress()
+      if (loaded?.players && saved?.gameId !== id) setProgress(newProgress(id, loaded.players))
+    })
   }, [id])
 
   useEffect(() => {
@@ -142,6 +164,10 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
   if (!game || !step) return <main className="page">불러오는 중…</main>
 
   const nextStep = steps[index + 1]
+  // 지금 장면이나 고를 분기의 글에 빈칸이 있으면 이름을 고르게 한다.
+  const upcoming = step.kind === 'scene' ? [step.scene] : step.kind === 'choose' ? step.options.flatMap((e) => e.scenes) : []
+  const blanks = (game.blanks ?? []).filter((b) => upcoming.some((s) => s.speaker === b.key || s.text.includes(b.key)))
+  const people = game.cast?.filter((t) => !t.center) ?? []
 
   return (
     <main className="page wide">
@@ -190,6 +216,23 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
             </div>
           )}
 
+          {blanks.map((blank) => (
+            <div className="controls" key={blank.key}>
+              <span>
+                {blank.label} ({blank.key}):
+              </span>
+              {people.map((t) => (
+                <button
+                  key={t.id}
+                  className={progress.blanks?.[blank.key] === t.name ? 'primary' : undefined}
+                  onClick={() => setProgress({ ...progress, blanks: { ...progress.blanks, [blank.key]: t.name } })}
+                >
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          ))}
+
           {step.kind === 'choose' && (
             <div className="controls">
               <span>결과를 고르면 바로 TV에 나옵니다:</span>
@@ -235,7 +278,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
             onClick={() => {
               if (!confirm('처음부터 다시 진행할까요?')) return
               clearProgress()
-              setProgress(newProgress(id, progress.players))
+              setProgress(newProgress(id, game.players ?? progress.players))
             }}
           >
             처음부터

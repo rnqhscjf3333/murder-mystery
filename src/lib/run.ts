@@ -15,7 +15,7 @@ export function buildSteps(game: Game, path: string[]): Step[] {
   const steps: Step[] = [
     { kind: 'title' },
     ...scenes(game.intro, '줄거리'),
-    ...game.phases.map((phase): Step => ({ kind: 'phase', phase })),
+    ...game.phases.flatMap((phase): Step[] => [...scenes(phase.scenes ?? [], phase.name), { kind: 'phase', phase }]),
   ]
   const followed = new Set(game.endings.flatMap((e) => e.next ?? []))
   let options = game.endings.filter((e) => !e.extra && !followed.has(e.id))
@@ -55,7 +55,7 @@ export const addTime = (t: Timer, ms: number): Timer => {
   }
 }
 
-export type Progress = { gameId: string; index: number; path: string[]; players: number; turn: number; timer: Timer | null }
+export type Progress = { gameId: string; index: number; path: string[]; players: number; turn: number; timer: Timer | null; blanks?: Record<string, string> }
 export const newProgress = (gameId: string, players = 8): Progress => ({ gameId, index: 0, path: [], players, turn: 0, timer: null })
 
 const KEY = 'mm-progress'

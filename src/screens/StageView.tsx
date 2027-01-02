@@ -28,7 +28,7 @@ function PhaseView({ state }: { state: Extract<StageState, { kind: 'phase' }> })
       {state.image && <img className="backdrop" src={state.image} alt="" />}
       <h1>{state.name}</h1>
       {state.profiles && (
-        <div className="profiles">
+        <div className={state.profiles.length > 5 ? 'profiles' : 'profiles few'} style={{ gridTemplateColumns: `repeat(${state.profiles.length > 5 ? 4 : state.profiles.length}, minmax(0, 1fr))` }}>
           {state.profiles.map((t) => (
             <article key={t.id}>
               <header>

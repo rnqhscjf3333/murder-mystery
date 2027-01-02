@@ -233,6 +233,10 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
             </label>
             <textarea rows={2} placeholder="안내 문구" value={phase.guide} onChange={(e) => update({ guide: e.target.value })} />
             <ImageField value={phase.image} onChange={(image) => update({ image })} />
+            <details>
+              <summary>이 단계 전에 보여줄 장면 {phase.scenes?.length ? `(${phase.scenes.length})` : ''}</summary>
+              <Scenes scenes={phase.scenes ?? []} cast={game.cast} onChange={(fn) => update({ scenes: fn(phase.scenes ?? []) })} />
+            </details>
           </>
         )}
       </List>

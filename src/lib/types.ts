@@ -37,11 +37,13 @@ export type Spot = [number, number, number, number]
 export type Scene = { id: string; text: string; image?: string; focus?: Focus; effects?: Effect[]; board?: Board; spot?: Spot; speaker?: string; actors?: string[] }
 /** fixed: 정한 시간 / player: 시간 × 인원수 / turns: 한 사람씩 돌아가며 정한 시간 */
 export type Scale = 'fixed' | 'player' | 'turns'
-export type Phase = { id: string; name: string; minutes: number; guide: string; image?: string; scale?: Scale; profiles?: boolean }
+export type Phase = { id: string; name: string; minutes: number; guide: string; image?: string; scale?: Scale; profiles?: boolean; scenes?: Scene[] }
 /** next: 이 엔딩 뒤에 이어서 고를 분기 / extra: 다 끝난 뒤 원할 때만 보여주는 장면 */
 export type Ending = { id: string; name: string; scenes: Scene[]; next?: string[]; extra?: boolean }
 /** outro: 어떤 엔딩이든 끝난 뒤 이어지는 장면 */
-export type Game = { id: string; title: string; cover?: string; intro: Scene[]; phases: Phase[]; endings: Ending[]; outro?: Scene[]; cast?: Token[] }
+/** 진행 중에 고른 사람 이름으로 채우는 빈칸. key는 글에 그대로 들어가는 표시 */
+export type Blank = { key: string; label: string }
+export type Game = { id: string; title: string; cover?: string; intro: Scene[]; phases: Phase[]; endings: Ending[]; outro?: Scene[]; cast?: Token[]; players?: number; blanks?: Blank[] }
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 
@@ -111,6 +113,8 @@ export function parseGame(input: unknown): Game {
   return {
     id: uid(),
     title: raw.title,
+    players: raw.players === undefined ? undefined : num(raw.players, 1, 20, 8),
+    blanks: objects(raw.blanks).flatMap((b) => (str(b.key) ? [{ key: str(b.key), label: str(b.label) }] : [])),
     cover: image(raw.cover),
     intro: list(raw.intro).map(scene),
     outro: raw.outro === undefined ? [] : list(raw.outro).map(scene),
@@ -125,6 +129,7 @@ export function parseGame(input: unknown): Game {
       guide: str(p.guide),
       image: image(p.image),
       profiles: p.profiles === true,
+      scenes: p.scenes === undefined ? undefined : list(p.scenes).map(scene),
       scale: p.scale === 'player' || p.scale === 'turns' ? p.scale : 'fixed',
     })),
     endings: endings.map((e) => ({

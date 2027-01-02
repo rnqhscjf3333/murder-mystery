@@ -134,3 +134,8 @@ input[type='range'] { vertical-align: middle; padding: 0; }
 .pulse { animation: pulse 2.4s infinite; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pulse { 50% { opacity: 0.45; } }
+
+/* 인물 카드와 타이머가 같이 나올 때는 타이머를 작게 해서 글이 읽히게 한다. */
+.with-profiles .time { font-size: 7cqw; }
+.with-profiles .bar { flex: none; }
+.stage .profiles.few p { font-size: 1.5cqw; }
