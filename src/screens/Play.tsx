@@ -10,7 +10,7 @@ import StageView, { clock, useRemaining } from './StageView.tsx'
 function toStage(game: Game, step: Step, progress: Progress, typing: boolean, replay = 0): StageState {
   switch (step.kind) {
     case 'title':
-      return { kind: 'title', title: game.title }
+      return { kind: 'title', title: game.title, cover: game.cover }
     case 'scene':
       {
       const { id, text, image, focus, effects, board, spot } = step.scene

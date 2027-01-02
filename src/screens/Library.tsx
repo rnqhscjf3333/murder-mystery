@@ -61,6 +61,7 @@ export default function Library({ go }: { go: (r: Route) => void }) {
       {games?.length === 0 && <p className="dim">등록한 게임이 없습니다. 새 게임을 만들거나 내보낸 파일을 불러오세요.</p>}
       {games?.map((game) => (
         <div className="card row" key={game.id}>
+          {game.cover && <img className="thumb" src={game.cover} alt="" />}
           <strong>{game.title}</strong>
           {progress?.gameId === game.id && progress.index > 0 ? (
             <>

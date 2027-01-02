@@ -168,6 +168,9 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
         <span className={error ? 'error' : 'dim'}>{error ? '저장 실패! 저장 공간을 확인하세요' : '자동 저장'}</span>
       </header>
 
+      <h3>타이틀 그림</h3>
+      <ImageField value={game.cover} onChange={(cover) => patch((g) => ({ ...g, cover }))} />
+
       <h3>1. 줄거리</h3>
       <Scenes scenes={game.intro} cast={game.cast} onChange={(fn) => patch((g) => ({ ...g, intro: fn(g.intro) }))} />
 

@@ -53,6 +53,7 @@ export default function StageView({ state }: { state: StageState }) {
       {state.kind === 'title' && (
         <div className="center">
           <Fog />
+          {state.cover && <img className="cover" src={state.cover} alt="" />}
           <h1>{state.title}</h1>
         </div>
       )}

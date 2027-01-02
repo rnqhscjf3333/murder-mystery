@@ -39,7 +39,7 @@ export type Phase = { id: string; name: string; minutes: number; guide: string; 
 /** next: 이 엔딩 뒤에 이어서 고를 분기 / extra: 다 끝난 뒤 원할 때만 보여주는 장면 */
 export type Ending = { id: string; name: string; scenes: Scene[]; next?: string[]; extra?: boolean }
 /** outro: 어떤 엔딩이든 끝난 뒤 이어지는 장면 */
-export type Game = { id: string; title: string; intro: Scene[]; phases: Phase[]; endings: Ending[]; outro?: Scene[]; cast?: Token[] }
+export type Game = { id: string; title: string; cover?: string; intro: Scene[]; phases: Phase[]; endings: Ending[]; outro?: Scene[]; cast?: Token[] }
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 
@@ -107,6 +107,7 @@ export function parseGame(input: unknown): Game {
   return {
     id: uid(),
     title: raw.title,
+    cover: image(raw.cover),
     intro: list(raw.intro).map(scene),
     outro: raw.outro === undefined ? [] : list(raw.outro).map(scene),
     cast: objects(raw.cast).flatMap((t) => {
