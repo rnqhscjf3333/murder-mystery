@@ -18,13 +18,28 @@ export const EFFECTS = {
 } as const
 export type Effect = keyof typeof EFFECTS
 
-export type Scene = { id: string; text: string; image?: string; focus?: Focus; effects?: Effect[] }
+export const ICONS = ['love', 'guard', 'drug', 'heart', 'knife', 'anger', 'wolf', 'nowolf', 'moon', 'cancel', 'dead', 'escape', 'money'] as const
+export type Icon = (typeof ICONS)[number]
+/** 관계도에 놓는 인물. center면 둘레가 아니라 가운데에 놓는다. */
+export type Token = { id: string; name: string; image: string; center?: boolean }
+/** 관계도 한 장면: 빛낼 인물, 화살표, 인물 옆 표시, 가운데 아래의 조합식 */
+export type Board = {
+  lit?: string[]
+  links?: { from: string; to: string; icon?: Icon; plain?: boolean; cut?: boolean; bend?: number }[]
+  badges?: { who: string; icon: Icon }[]
+  formula?: (Icon | '+' | '=')[]
+}
+
+/** 여러 칸으로 나뉜 그림에서 밝게 보여줄 칸: 가로 위치(0~1) [왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래] */
+export type Spot = [number, number, number, number]
+export type Scene = { id: string; text: string; image?: string; focus?: Focus; effects?: Effect[]; board?: Board; spot?: Spot }
 /** fixed: 정한 시간 / player: 시간 × 인원수 / turns: 한 사람씩 돌아가며 정한 시간 */
 export type Scale = 'fixed' | 'player' | 'turns'
 export type Phase = { id: string; name: string; minutes: number; guide: string; image?: string; scale?: Scale }
 /** next: 이 엔딩 뒤에 이어서 고를 분기 / extra: 다 끝난 뒤 원할 때만 보여주는 장면 */
 export type Ending = { id: string; name: string; scenes: Scene[]; next?: string[]; extra?: boolean }
-export type Game = { id: string; title: string; intro: Scene[]; phases: Phase[]; endings: Ending[] }
+/** outro: 어떤 엔딩이든 끝난 뒤 이어지는 장면 */
+export type Game = { id: string; title: string; intro: Scene[]; phases: Phase[]; endings: Ending[]; outro?: Scene[]; cast?: Token[] }
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 
@@ -53,7 +68,29 @@ const focus = (v: unknown): Focus | undefined =>
   isObj(v) ? { x: num(v.x, 0, 1, 0.5), y: num(v.y, 0, 1, 0.5), zoom: num(v.zoom, 1, 4, 1) } : undefined
 const effects = (v: unknown): Effect[] =>
   Array.isArray(v) ? v.filter((e): e is Effect => typeof e === 'string' && Object.hasOwn(EFFECTS, e)) : []
+const icon = (v: unknown): v is Icon => ICONS.includes(v as Icon)
+const objects = (v: unknown) => (Array.isArray(v) ? v.filter(isObj) : [])
+const board = (v: unknown): Board | undefined =>
+  isObj(v)
+    ? {
+        lit: Array.isArray(v.lit) ? v.lit.map(str) : undefined,
+        links: objects(v.links).map((l) => ({
+          from: str(l.from),
+          to: str(l.to),
+          icon: icon(l.icon) ? l.icon : undefined,
+          plain: l.plain === true,
+          cut: l.cut === true,
+          bend: typeof l.bend === 'number' ? num(l.bend, -40, 40, 5) : undefined,
+        })),
+        badges: objects(v.badges).flatMap((b) => (icon(b.icon) ? [{ who: str(b.who), icon: b.icon }] : [])),
+        formula: Array.isArray(v.formula) ? v.formula.filter((p) => p === '+' || p === '=' || icon(p)) : undefined,
+      }
+    : undefined
+const spot = (v: unknown): Spot | undefined =>
+  Array.isArray(v) && v.length === 4 ? (v.map((x) => num(x, 0, 1, 0)) as Spot) : undefined
 const scene = (s: Record<string, unknown>): Scene => ({
+  spot: spot(s.spot),
+  board: board(s.board),
   id: uid(),
   text: str(s.text),
   image: image(s.image),
@@ -71,6 +108,11 @@ export function parseGame(input: unknown): Game {
     id: uid(),
     title: raw.title,
     intro: list(raw.intro).map(scene),
+    outro: raw.outro === undefined ? [] : list(raw.outro).map(scene),
+    cast: objects(raw.cast).flatMap((t) => {
+      const picture = image(t.image)
+      return picture ? [{ id: str(t.id), name: str(t.name), image: picture, center: t.center === true }] : []
+    }),
     phases: list(raw.phases).map((p) => ({
       id: uid(),
       name: str(p.name),

@@ -3,7 +3,7 @@ import type { Route } from '../App.tsx'
 import { readImage } from '../lib/image.ts'
 import { clearProgress, loadProgress } from '../lib/run.ts'
 import { getGame, saveGame } from '../lib/store.ts'
-import { EFFECTS, FULL, newEnding, newPhase, newScene, uid, type Effect, type Game, type Scale, type Scene } from '../lib/types.ts'
+import { EFFECTS, FULL, newEnding, newPhase, newScene, uid, type Effect, type Game, type Scale, type Scene, type Token } from '../lib/types.ts'
 import StageView from './StageView.tsx'
 
 type Item = { id: string }
@@ -55,7 +55,7 @@ function List<T extends Item>({ items, onChange, children }: {
   ))
 }
 
-function Staging({ scene, update }: { scene: Scene; update: (patch: Partial<Scene>) => void }) {
+function Staging({ scene, cast, update }: { scene: Scene; cast?: Token[]; update: (patch: Partial<Scene>) => void }) {
   const focus = scene.focus ?? FULL
   const effects = scene.effects ?? []
   const slider = (label: string, key: 'x' | 'y' | 'zoom', min: number, max: number) => (
@@ -67,7 +67,7 @@ function Staging({ scene, update }: { scene: Scene; update: (patch: Partial<Scen
     <details>
       <summary>연출 (비출 위치, 효과)</summary>
       <div className="preview">
-        <StageView state={{ kind: 'scene', key: scene.id, text: scene.text, image: scene.image, focus, effects, typing: false, replay: 0 }} />
+        <StageView state={{ kind: 'scene', key: scene.id, text: scene.text, image: scene.image, focus, effects, typing: false, replay: 0, board: scene.board, spot: scene.spot, cast }} />
       </div>
       {scene.image && (
         <div className="row">
@@ -92,7 +92,7 @@ function Staging({ scene, update }: { scene: Scene; update: (patch: Partial<Scen
   )
 }
 
-function Scenes({ scenes, onChange }: { scenes: Scene[]; onChange: (fn: (s: Scene[]) => Scene[]) => void }) {
+function Scenes({ scenes, cast, onChange }: { scenes: Scene[]; cast?: Token[]; onChange: (fn: (s: Scene[]) => Scene[]) => void }) {
   return (
     <>
       <List items={scenes} onChange={onChange}>
@@ -100,7 +100,8 @@ function Scenes({ scenes, onChange }: { scenes: Scene[]; onChange: (fn: (s: Scen
           <>
             <ImageField value={scene.image} onChange={(image) => update({ image })} />
             <textarea rows={4} placeholder="TV에 나올 글" value={scene.text} onChange={(e) => update({ text: e.target.value })} />
-            <Staging scene={scene} update={update} />
+            {scene.board && <p className="dim">관계도 장면입니다. 글만 고칠 수 있습니다.</p>}
+            <Staging scene={scene} cast={cast} update={update} />
             <button
               onClick={() =>
                 onChange((list) => list.flatMap((x) => (x.id === scene.id ? [x, { ...x, id: uid(), text: '' }] : [x])))
@@ -168,7 +169,7 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
       </header>
 
       <h3>1. 줄거리</h3>
-      <Scenes scenes={game.intro} onChange={(fn) => patch((g) => ({ ...g, intro: fn(g.intro) }))} />
+      <Scenes scenes={game.intro} cast={game.cast} onChange={(fn) => patch((g) => ({ ...g, intro: fn(g.intro) }))} />
 
       <h3>2. 진행 단계</h3>
       <List items={game.phases} onChange={(fn) => patch((g) => ({ ...g, phases: fn(g.phases) }))}>
@@ -225,6 +226,7 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
               </div>
             )}
             <Scenes
+              cast={game.cast}
               scenes={ending.scenes}
               onChange={(fn) =>
                 patch((g) => ({
@@ -237,6 +239,9 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
         )}
       </List>
       <button onClick={() => patch((g) => ({ ...g, endings: [...g.endings, newEnding('새 엔딩')] }))}>+ 엔딩 분기</button>
+
+      <h3>4. 어떤 엔딩이든 끝난 뒤</h3>
+      <Scenes scenes={game.outro ?? []} cast={game.cast} onChange={(fn) => patch((g) => ({ ...g, outro: fn(g.outro ?? []) }))} />
     </main>
   )
 }

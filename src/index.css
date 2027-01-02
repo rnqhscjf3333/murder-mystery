@@ -65,8 +65,26 @@ input[type='range'] { vertical-align: middle; padding: 0; }
 .leaving { animation: fadeout 0.9s forwards; }
 @keyframes fadeout { to { opacity: 0; } }
 .darkened .world { filter: brightness(0.45) saturate(0.6); }
-.caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 9cqh 8cqw 5cqh; font-size: 2.8cqw; line-height: 1.6; text-align: center; background: linear-gradient(transparent, rgb(0 0 0 / 0.85) 45%); text-shadow: 0 0 0.6cqw #000; animation: fade 0.8s; }
+.caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 9cqh 8cqw 5cqh; font-size: 2.8cqw; line-height: 1.6; text-align: center; text-wrap: balance; background: linear-gradient(transparent, rgb(0 0 0 / 0.85) 45%); text-shadow: 0 0 0.6cqw #000; animation: fade 0.8s; }
 .caption.alone { top: 0; display: flex; flex-direction: column; justify-content: center; background: none; }
+
+.diagram .world { display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 35%, #262236, #08080c 75%); padding-bottom: 25cqh; animation: fade 1.2s; }
+.board { width: 100%; height: 100%; overflow: visible; }
+.diagram .caption { font-size: 2.2cqw; line-height: 1.5; padding: 0 6cqw 2cqh; height: 25cqh; display: flex; flex-direction: column; justify-content: center; background: none; }
+.board text { fill: #f2eee6; font-size: 3px; text-anchor: middle; }
+.board .sign { font-size: 6px; }
+.token { transition: opacity 0.8s; }
+.token.off { opacity: 0.4; }
+.halo { fill: none; stroke: #ffd36b; stroke-width: 1.4; filter: drop-shadow(0 0 1.5px #ffd36b); animation: pulse 1.8s infinite; }
+.link > path:first-child { stroke-dasharray: 1; animation: draw 1s ease-out both; }
+.link .head, .link > g, .badge { animation: fade 0.6s 0.7s both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.panels .camera .shot, .panels .spot { top: 0; }
+.panels .camera { bottom: 22cqh; }
+.spot { position: absolute; left: 0; top: 0; transform-origin: 0 0; fill: rgb(0 0 0 / 0.68); }
+.spot path { transition: d 0.9s; }
+.panels .caption { height: 22cqh; padding: 0 6cqw 1cqh; font-size: 2.3cqw; line-height: 1.5; display: flex; flex-direction: column; justify-content: center; background: none; }
 
 .fog i { position: absolute; aspect-ratio: 1.6; border-radius: 50%; background: radial-gradient(closest-side, rgb(205 205 220 / 0.55), rgb(205 205 220 / 0.25) 55%, transparent); animation: drift 12s ease-in-out infinite alternate; }
 .fog { animation: thin 7s ease-out forwards; }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { StageState } from '../lib/sync.ts'
-import { FULL, type Focus } from '../lib/types.ts'
+import { FULL, type Focus, type Spot } from '../lib/types.ts'
+import BoardView from './BoardView.tsx'
 import { Blood, Fog, Lights } from './Effects.tsx'
 import Layers from './Layers.tsx'
 import Typed from './Typed.tsx'
@@ -12,7 +13,7 @@ const SHAKE = [[0, 0], [-1.4, 0.8], [1.2, -1], [-0.9, -0.5], [0.7, 0.6], [-0.3, 
 }))
 
 /** 그림 위를 움직이는 카메라. 같은 그림이 이어지면 초점만 부드럽게 옮긴다. */
-function Camera({ image, focus }: { image: string; focus: Focus }) {
+function Camera({ image, focus, spot }: { image: string; focus: Focus; spot?: Spot }) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [natural, setNatural] = useState({ w: 0, h: 0 })
@@ -47,6 +48,12 @@ function Camera({ image, focus }: { image: string; focus: Focus }) {
         style={style}
         onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
       />
+      {spot && (
+        // 그림과 같은 자리에 겹쳐, 고른 칸 바깥만 어둡게 한다.
+        <svg className="spot" style={style} viewBox="0 0 1 1" preserveAspectRatio="none">
+          <path fillRule="evenodd" d={`M0 0H1V1H0ZM${spot[0]} 0L${spot[1]} 0L${spot[2]} 1L${spot[3]} 1Z`} />
+        </svg>
+      )}
     </div>
   )
 }
@@ -74,16 +81,19 @@ export default function SceneView({ state }: { state: State }) {
   ].filter((l) => l !== false)
 
   return (
-    <div className={['scene', old && 'old', dark && 'darkened'].filter(Boolean).join(' ')}>
+    <div className={['scene', state.board && 'diagram', state.spot && 'panels', old && 'old', dark && 'darkened'].filter(Boolean).join(' ')}>
       <div ref={world} className="world">
-        {state.image && (
-          <Camera key={`${state.image.length}-${state.image.slice(-40)}`} image={state.image} focus={state.focus ?? FULL} />
+        {state.board && <BoardView board={state.board} cast={state.cast ?? []} />}
+        {!state.board && state.image && (
+          <Camera key={`${state.image.length}-${state.image.slice(-40)}`} image={state.image} focus={state.focus ?? FULL} spot={state.spot} />
         )}
       </div>
       <Layers items={layers} />
       {state.text && (
-        <p key={`p${once}`} className={state.image ? 'caption' : 'caption alone'}>
-          <Typed text={state.text} typing={state.typing} />
+        <p key={`p${once}`} className={state.image || state.board ? 'caption' : 'caption alone'}>
+          <span>
+            <Typed text={state.text} typing={state.typing} />
+          </span>
         </p>
       )}
     </div>

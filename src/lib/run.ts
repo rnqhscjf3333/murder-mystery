@@ -29,6 +29,7 @@ export function buildSteps(game: Game, path: string[]): Step[] {
     options = game.endings.filter((e) => chosen.next?.includes(e.id) && !e.extra)
     depth++
   }
+  steps.push(...scenes(game.outro ?? [], '마무리'))
   const extras = game.endings.filter((e) => e.extra)
   steps.push({ kind: 'end', extras, depth })
   const extra = extras.find((e) => e.id === path[depth])

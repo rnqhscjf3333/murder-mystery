@@ -13,8 +13,8 @@ function toStage(game: Game, step: Step, progress: Progress, typing: boolean, re
       return { kind: 'title', title: game.title }
     case 'scene':
       {
-      const { id, text, image, focus, effects } = step.scene
-      return { kind: 'scene', key: id, text, image, focus, effects, typing, replay }
+      const { id, text, image, focus, effects, board, spot } = step.scene
+      return { kind: 'scene', key: id, text, image, focus, effects, typing, replay, board, spot, cast: board && game.cast }
     }
     case 'phase': {
       const { id, name, guide, image, minutes, scale } = step.phase
