@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 const spread = (i: number, step: number) => (i * step) % 100
 
@@ -22,14 +22,28 @@ export function Fog() {
   )
 }
 
+const between = (min: number, max: number) => min + Math.random() * (max - min)
+
+// 위치·크기·속도를 매번 새로 뽑는다. 음수 delay로 첫 화면부터 흩어진 상태에서 시작한다.
+const makeLights = () =>
+  Array.from({ length: 34 }, () => {
+    const duration = between(6, 14)
+    return {
+      left: `${between(0, 100)}%`,
+      bottom: `${between(-5, 25)}%`,
+      width: `${between(0.35, 0.95)}cqw`,
+      animationDuration: `${duration}s`,
+      animationDelay: `${-between(0, duration)}s`,
+      '--drift': `${between(-7, 7)}cqw`,
+    } as CSSProperties
+  })
+
 export function Lights() {
+  const [lights] = useState(makeLights)
   return (
     <div className="fx lights">
-      {Array.from({ length: 30 }, (_, i) => (
-        <i
-          key={i}
-          style={{ left: `${spread(i, 31)}%`, animationDelay: `${-spread(i, 17) / 8}s`, animationDuration: `${7 + (i % 6)}s` }}
-        />
+      {lights.map((style, i) => (
+        <i key={i} style={style} />
       ))}
     </div>
   )

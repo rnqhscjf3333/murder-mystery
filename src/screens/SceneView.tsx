@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { StageState } from '../lib/sync.ts'
 import { FULL, type Focus } from '../lib/types.ts'
 import { Blood, Fog, Lights } from './Effects.tsx'
+import Layers from './Layers.tsx'
 import Typed from './Typed.tsx'
 
 type State = Extract<StageState, { kind: 'scene' }>
@@ -64,6 +65,14 @@ export default function SceneView({ state }: { state: State }) {
     const animation = world.current!.animate(SHAKE, { duration: 700 })
     return () => animation.cancel()
   }, [once, shaking])
+  const layers = [
+    effects.has('fog') && { id: 'fog', node: <Fog /> },
+    effects.has('lights') && { id: 'lights', node: <Lights /> },
+    effects.has('heartbeat') && { id: 'heartbeat', node: <div className="fx heartbeat" /> },
+    effects.has('lightning') && { id: `lightning-${once}`, node: <div className="fx lightning" /> },
+    effects.has('blood') && { id: `blood-${once}`, node: <Blood /> },
+  ].filter((l) => l !== false)
+
   return (
     <div className={['scene', old && 'old', dark && 'darkened'].filter(Boolean).join(' ')}>
       <div ref={world} className="world">
@@ -71,11 +80,7 @@ export default function SceneView({ state }: { state: State }) {
           <Camera key={`${state.image.length}-${state.image.slice(-40)}`} image={state.image} focus={state.focus ?? FULL} />
         )}
       </div>
-      {effects.has('fog') && <Fog />}
-      {effects.has('lights') && <Lights />}
-      {effects.has('heartbeat') && <div className="fx heartbeat" />}
-      {effects.has('lightning') && <div key={`l${once}`} className="fx lightning" />}
-      {effects.has('blood') && <Blood key={`b${once}`} />}
+      <Layers items={layers} />
       {state.text && (
         <p key={`p${once}`} className={state.image ? 'caption' : 'caption alone'}>
           <Typed text={state.text} typing={state.typing} />
