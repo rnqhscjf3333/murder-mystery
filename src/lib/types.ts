@@ -21,7 +21,8 @@ export type Effect = keyof typeof EFFECTS
 export const ICONS = ['love', 'guard', 'drug', 'heart', 'knife', 'anger', 'wolf', 'nowolf', 'moon', 'cancel', 'dead', 'escape', 'money'] as const
 export type Icon = (typeof ICONS)[number]
 /** 관계도에 놓는 인물. center면 둘레가 아니라 가운데에 놓는다. */
-export type Token = { id: string; name: string; image: string; center?: boolean }
+/** info: 소개 카드에 쓰는 글, no: 소개 카드 순서 */
+export type Token = { id: string; name: string; image: string; center?: boolean; info?: string; no?: number }
 /** 관계도 한 장면: 빛낼 인물, 화살표, 인물 옆 표시, 가운데 아래의 조합식 */
 export type Board = {
   lit?: string[]
@@ -35,7 +36,7 @@ export type Spot = [number, number, number, number]
 export type Scene = { id: string; text: string; image?: string; focus?: Focus; effects?: Effect[]; board?: Board; spot?: Spot }
 /** fixed: 정한 시간 / player: 시간 × 인원수 / turns: 한 사람씩 돌아가며 정한 시간 */
 export type Scale = 'fixed' | 'player' | 'turns'
-export type Phase = { id: string; name: string; minutes: number; guide: string; image?: string; scale?: Scale }
+export type Phase = { id: string; name: string; minutes: number; guide: string; image?: string; scale?: Scale; profiles?: boolean }
 /** next: 이 엔딩 뒤에 이어서 고를 분기 / extra: 다 끝난 뒤 원할 때만 보여주는 장면 */
 export type Ending = { id: string; name: string; scenes: Scene[]; next?: string[]; extra?: boolean }
 /** outro: 어떤 엔딩이든 끝난 뒤 이어지는 장면 */
@@ -112,7 +113,7 @@ export function parseGame(input: unknown): Game {
     outro: raw.outro === undefined ? [] : list(raw.outro).map(scene),
     cast: objects(raw.cast).flatMap((t) => {
       const picture = image(t.image)
-      return picture ? [{ id: str(t.id), name: str(t.name), image: picture, center: t.center === true }] : []
+      return picture ? [{ id: str(t.id), name: str(t.name), image: picture, center: t.center === true, info: str(t.info), no: num(t.no, 0, 99, 0) }] : []
     }),
     phases: list(raw.phases).map((p) => ({
       id: uid(),
@@ -120,6 +121,7 @@ export function parseGame(input: unknown): Game {
       minutes: Number(p.minutes) > 0 ? Number(p.minutes) : 0,
       guide: str(p.guide),
       image: image(p.image),
+      profiles: p.profiles === true,
       scale: p.scale === 'player' || p.scale === 'turns' ? p.scale : 'fixed',
     })),
     endings: endings.map((e) => ({

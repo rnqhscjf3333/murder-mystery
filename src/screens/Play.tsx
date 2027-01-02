@@ -18,8 +18,9 @@ function toStage(game: Game, step: Step, progress: Progress, typing: boolean, re
     }
     case 'phase': {
       const { id, name, guide, image, minutes, scale } = step.phase
+      const profiles = step.phase.profiles ? game.cast?.filter((t) => t.info).sort((a, b) => (a.no ?? 0) - (b.no ?? 0)) : undefined
       const turns = scale === 'turns' && minutes > 0 ? { current: Math.min(progress.turn + 1, progress.players), count: progress.players } : undefined
-      return { kind: 'phase', key: id, name, guide, image, turns, timer: progress.timer ?? newTimer(phaseMinutes(step.phase, progress.players)) }
+      return { kind: 'phase', key: id, name, guide, image, turns, profiles, timer: progress.timer ?? newTimer(phaseMinutes(step.phase, progress.players)) }
     }
     case 'choose':
       return { kind: 'waiting' }

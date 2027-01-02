@@ -24,9 +24,22 @@ function PhaseView({ state }: { state: Extract<StageState, { kind: 'phase' }> })
   const left = useRemaining(state.timer)
   const urgent = state.timer.totalMs > 0 && left <= (state.turns ? 10_000 : 30_000)
   return (
-    <div className="stage-phase">
+    <div className={state.profiles ? 'stage-phase with-profiles' : 'stage-phase'}>
       {state.image && <img className="backdrop" src={state.image} alt="" />}
       <h1>{state.name}</h1>
+      {state.profiles && (
+        <div className="profiles">
+          {state.profiles.map((t) => (
+            <article key={t.id}>
+              <header>
+                <img src={t.image} alt="" />
+                <h2>{t.name}</h2>
+              </header>
+              <p>{t.info}</p>
+            </article>
+          ))}
+        </div>
+      )}
       {state.timer.totalMs > 0 && (
         <>
           {state.turns && (

@@ -193,6 +193,9 @@ export default function Editor({ id, go }: { id: string; go: (r: Route) => void 
                 <option value="turns">한 사람씩 돌아가며</option>
               </select>
             </div>
+            <label>
+              <input type="checkbox" checked={!!phase.profiles} onChange={(e) => update({ profiles: e.target.checked })} /> 인물 소개 카드 보여주기
+            </label>
             <textarea rows={2} placeholder="안내 문구" value={phase.guide} onChange={(e) => update({ guide: e.target.value })} />
             <ImageField value={phase.image} onChange={(image) => update({ image })} />
           </>

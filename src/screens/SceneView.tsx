@@ -35,7 +35,9 @@ function Camera({ image, focus, spot }: { image: string; focus: Focus; spot?: Sp
     // 화면보다 크면 가장자리에 빈틈이 생기지 않게, 작으면 가운데에 둔다.
     const place = (view: number, length: number, at: number) =>
       length <= view ? (view - length) / 2 : Math.min(0, Math.max(view - length, view / 2 - at * length))
-    style = { width: w, height: h, transform: `translate(${place(size.w, w, focus.x)}px, ${place(size.h, h, focus.y)}px)` }
+    // 칸 하나를 보여줄 때는 그 칸이 화면 가운데에 오게 한다.
+    const left = spot ? size.w / 2 - focus.x * w : place(size.w, w, focus.x)
+    style = { width: w, height: h, transform: `translate(${left}px, ${place(size.h, h, focus.y)}px)` }
   }
 
   return (
