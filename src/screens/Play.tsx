@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Route } from '../App.tsx'
-import { addTime, buildSteps, clearProgress, loadProgress, newProgress, newTimer, pauseTimer, phaseMinutes, saveProgress, startTimer, turnAt, type Progress, type Step } from '../lib/run.ts'
+import { addTime, buildSteps, clearProgress, loadProgress, newProgress, newTimer, pauseTimer, phaseMinutes, saveProgress, startTimer, type Progress, type Step } from '../lib/run.ts'
 import { chime, playEffects, tick } from '../lib/sound.ts'
 import { getGame } from '../lib/store.ts'
 import { openChannel, type Message, type StageState } from '../lib/sync.ts'
@@ -18,7 +18,7 @@ function toStage(game: Game, step: Step, progress: Progress, typing: boolean, re
     }
     case 'phase': {
       const { id, name, guide, image, minutes, scale } = step.phase
-      const turns = scale === 'turns' && minutes > 0 ? { count: progress.players, ms: minutes * 60_000 } : undefined
+      const turns = scale === 'turns' && minutes > 0 ? { current: Math.min(progress.turn + 1, progress.players), count: progress.players } : undefined
       return { kind: 'phase', key: id, name, guide, image, turns, timer: progress.timer ?? newTimer(phaseMinutes(step.phase, progress.players)) }
     }
     case 'choose':
@@ -89,14 +89,17 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
 
   const running = !!timer?.endsAt
 
-  // 발표자가 바뀔 때 알림
   const turns = state.kind === 'phase' ? state.turns : undefined
-  const speaker = turns && running ? turnAt(left, turns.count, turns.ms).current : 0
-  const lastSpeaker = useRef(0)
-  useEffect(() => {
-    if (sound && speaker > 1 && lastSpeaker.current && speaker !== lastSpeaker.current) chime()
-    lastSpeaker.current = speaker
-  }, [speaker])
+
+  /** 발표 순번을 옮긴다. 타이머가 돌고 있었다면 다음 사람 시간도 바로 흐른다. */
+  const goTurn = (delta: number) => {
+    if (!turns || !timer) return
+    const turn = turns.current - 1 + delta
+    if (turn < 0 || turn >= turns.count) return
+    if (step?.kind !== 'phase') return
+    const fresh = newTimer(step.phase.minutes)
+    setProgress({ ...progress, turn, timer: timer.endsAt ? startTimer(fresh) : fresh })
+  }
 
   // 마지막 10초는 초마다, 0초에는 종료음
   const second = Math.ceil(left / 1000)
@@ -104,28 +107,31 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
     if (!running) return
     if (second === 0) {
       chime()
-      setProgress((p) => (p.timer ? { ...p, timer: pauseTimer(p.timer) } : p))
+      // 발표가 남았으면 다음 사람으로 넘어가고, 아니면 멈춘다.
+      if (turns && turns.current < turns.count) goTurn(1)
+      else setProgress((p) => (p.timer ? { ...p, timer: pauseTimer(p.timer) } : p))
     } else if (second <= 10) tick()
   }, [running, second])
 
   const move = (delta: number) => {
     const next = Math.max(0, Math.min(steps.length - 1, index + delta))
-    if (next !== index) setProgress({ ...progress, index: next, timer: null })
+    if (next !== index) setProgress({ ...progress, index: next, turn: 0, timer: null })
   }
   const choose = (depth: number, endingId: string) =>
-    setProgress({ ...progress, path: [...progress.path.slice(0, depth), endingId], index: index + 1, timer: null })
+    setProgress({ ...progress, path: [...progress.path.slice(0, depth), endingId], index: index + 1, turn: 0, timer: null })
   const toggle = () => {
     if (timer) setProgress({ ...progress, timer: timer.endsAt ? pauseTimer(timer) : startTimer(timer) })
   }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!['ArrowRight', 'ArrowLeft', ' '].includes(e.key)) return
+      if (!['ArrowRight', 'ArrowLeft', ' ', 'n', 'N', 'ㅜ'].includes(e.key) || e.target instanceof HTMLInputElement && e.target.type === 'number') return
       e.preventDefault()
       if (e.repeat) return
       if (e.key === 'ArrowRight') move(1)
       else if (e.key === 'ArrowLeft') move(-1)
-      else toggle()
+      else if (e.key === ' ') toggle()
+      else goTurn(1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -147,7 +153,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
             min={1}
             max={20}
             value={progress.players}
-            onChange={(e) => setProgress({ ...progress, players: Math.min(20, Math.max(1, Math.round(Number(e.target.value)) || 1)), timer: null })}
+            onChange={(e) => setProgress({ ...progress, players: Math.min(20, Math.max(1, Math.round(Number(e.target.value)) || 1)), turn: 0, timer: null })}
           />
         </label>
         <button className="primary" onClick={() => window.open(`${location.pathname}?view=stage`, 'mm-stage', 'width=1280,height=720')}>
@@ -169,6 +175,16 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
               <button onClick={() => setProgress({ ...progress, timer: addTime(timer, -60_000) })}>-1분</button>
               <button onClick={() => setProgress({ ...progress, timer: addTime(timer, 60_000) })}>+1분</button>
               <button onClick={() => setProgress({ ...progress, timer: null })}>처음 시간으로</button>
+            </div>
+          )}
+
+          {turns && (
+            <div className="controls">
+              <span>
+                발표 {turns.current} / {turns.count}
+              </span>
+              <button disabled={turns.current === 1} onClick={() => goTurn(-1)}>이전 사람</button>
+              <button className="primary" disabled={turns.current === turns.count} onClick={() => goTurn(1)}>다음 사람 ▶</button>
             </div>
           )}
 
@@ -205,7 +221,7 @@ export default function Play({ id, go }: { id: string; go: (r: Route) => void })
               <input type="checkbox" checked={typing} onChange={(e) => setTyping(e.target.checked)} /> 글자 타이핑 효과
             </label>
           </div>
-          <p className="dim">키보드: ← → 장면 이동, 스페이스 타이머 시작/정지</p>
+          <p className="dim">키보드: ← → 장면 이동, 스페이스 타이머 시작/정지, N 다음 사람</p>
         </section>
 
         <aside>

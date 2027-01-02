@@ -6,7 +6,7 @@ export type StageState =
   | { kind: 'idle' }
   | { kind: 'title'; title: string }
   | { kind: 'scene'; key: string; text: string; image?: string; focus?: Focus; effects?: Effect[]; typing: boolean; replay: number }
-  | { kind: 'phase'; key: string; name: string; guide: string; image?: string; timer: Timer; turns?: { count: number; ms: number } }
+  | { kind: 'phase'; key: string; name: string; guide: string; image?: string; timer: Timer; turns?: { current: number; count: number } }
   | { kind: 'waiting' }
   | { kind: 'end'; title: string }
 

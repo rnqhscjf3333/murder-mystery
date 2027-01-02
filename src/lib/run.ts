@@ -36,14 +36,8 @@ export function buildSteps(game: Game, path: string[]): Step[] {
   return steps
 }
 
-export const phaseMinutes = (phase: Phase, players: number) =>
-  phase.scale === 'player' || phase.scale === 'turns' ? phase.minutes * players : phase.minutes
-
-/** 돌아가며 발표할 때 지금 몇 번째 사람인지와 그 사람의 남은 시간 */
-export function turnAt(left: number, count: number, turnMs: number) {
-  const current = Math.min(count, Math.max(1, Math.floor((count * turnMs - left) / turnMs) + 1))
-  return { current, left: Math.max(0, left - (count - current) * turnMs) }
-}
+/** turns 단계의 타이머는 한 사람 몫이고, 나머지는 단계 전체 몫이다. */
+export const phaseMinutes = (phase: Phase, players: number) => (phase.scale === 'player' ? phase.minutes * players : phase.minutes)
 
 export type Timer = { endsAt: number | null; remainingMs: number; totalMs: number }
 
@@ -60,8 +54,8 @@ export const addTime = (t: Timer, ms: number): Timer => {
   }
 }
 
-export type Progress = { gameId: string; index: number; path: string[]; players: number; timer: Timer | null }
-export const newProgress = (gameId: string, players = 8): Progress => ({ gameId, index: 0, path: [], players, timer: null })
+export type Progress = { gameId: string; index: number; path: string[]; players: number; turn: number; timer: Timer | null }
+export const newProgress = (gameId: string, players = 8): Progress => ({ gameId, index: 0, path: [], players, turn: 0, timer: null })
 
 const KEY = 'mm-progress'
 export function loadProgress(): Progress | null {
